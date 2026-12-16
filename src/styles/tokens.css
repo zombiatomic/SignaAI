@@ -1,0 +1,128 @@
+/* ==========================================================================
+   Signa AI – Design Tokens (Entrega 1.1)
+   Objetivo de accesibilidad: contraste WCAG 2.2 Nivel AA (>= 4.5:1 texto normal,
+   >= 3:1 texto grande y componentes gráficos) en modo claro y modo oscuro.
+   ========================================================================== */
+
+:root {
+  /* Paleta de marca aprobada */
+  --signa-primary: #6d28d9;
+  --signa-primary-hover: #5b21b6;
+  --signa-primary-active: #4c1d95;
+  --signa-primary-subtle: #ede9fe;
+  --signa-primary-text: #5b21b6;
+
+  --signa-secondary: #4f46e5;
+  --signa-secondary-hover: #4338ca;
+  --signa-secondary-subtle: #e0e7ff;
+  --signa-secondary-text: #3730a3;
+
+  /* Superficies y neutros (Modo claro) */
+  --signa-bg: #f8fafc;
+  --signa-surface: #ffffff;
+  --signa-surface-muted: #f1f5f9;
+  --signa-border: #cbd5e1;
+  --signa-border-strong: #94a3b8;
+
+  --signa-text-primary: #0f172a;
+  --signa-text-secondary: #334155;
+  --signa-text-muted: #475569;
+  --signa-text-inverse: #ffffff;
+
+  /* Estados semánticos ajustados para contraste AA >= 4.5:1 en texto sobre claro */
+  --signa-success-base: #16a34a;
+  --signa-success-text: #15803d; /* 5.02:1 sobre #FFFFFF */
+  --signa-success-bg: #dcfce7;
+  --signa-success-border: #16a34a;
+
+  --signa-warning-base: #d97706;
+  --signa-warning-text: #92400e; /* 7.07:1 sobre #FFFFFF / >5.5:1 sobre #FEF3C7 */
+  --signa-warning-bg: #fef3c7;
+  --signa-warning-border: #d97706;
+
+  --signa-error-base: #dc2626;
+  --signa-error-text: #b91c1c; /* 6.47:1 sobre #FFFFFF / >5:1 sobre #FEE2E2 */
+  --signa-error-bg: #fee2e2;
+  --signa-error-border: #dc2626;
+
+  --signa-info-base: #4f46e5;
+  --signa-info-text: #3730a3;
+  --signa-info-bg: #e0e7ff;
+  --signa-info-border: #4f46e5;
+
+  /* Foco visible de alto contraste */
+  --signa-focus-ring: #6d28d9;
+
+  /* Tipografía accesible local-first (sin dependencia obligatoria de CDN externo) */
+  --signa-font-sans:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --signa-font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+  /* Escala de radios y sombras */
+  --signa-radius-sm: 0.375rem;
+  --signa-radius-md: 0.625rem;
+  --signa-radius-lg: 1rem;
+  --signa-radius-full: 9999px;
+
+  --signa-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --signa-shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+  --signa-shadow-lg: 0 12px 28px -6px rgb(15 23 42 / 0.14), 0 4px 10px -4px rgb(15 23 42 / 0.08);
+
+  /* Espaciado de control táctil mínimo (WCAG 2.2 AA reforzado) */
+  --signa-touch-target: 44px;
+
+  /* Transiciones */
+  --signa-transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --signa-transition-normal: 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark {
+  /* Superficies y neutros (Modo oscuro: base #0F172A) */
+  --signa-bg: #0f172a;
+  --signa-surface: #1e293b;
+  --signa-surface-muted: #162033;
+  --signa-border: #334155;
+  --signa-border-strong: #475569;
+
+  --signa-text-primary: #f8fafc;
+  --signa-text-secondary: #e2e8f0;
+  --signa-text-muted: #cbd5e1;
+  --signa-text-inverse: #ffffff;
+
+  /* Marca en modo oscuro manteniendo alto contraste */
+  --signa-primary: #7c3aed;
+  --signa-primary-hover: #6d28d9;
+  --signa-primary-active: #5b21b6;
+  --signa-primary-subtle: rgb(109 40 217 / 0.24);
+  --signa-primary-text: #ddd6fe; /* >10:1 sobre #0F172A */
+
+  --signa-secondary: #6366f1;
+  --signa-secondary-hover: #4f46e5;
+  --signa-secondary-subtle: rgb(79 70 229 / 0.24);
+  --signa-secondary-text: #c7d2fe;
+
+  /* Estados semánticos ajustados para modo oscuro (>= 7:1 sobre #0F172A) */
+  --signa-success-text: #86efac;
+  --signa-success-bg: rgb(22 163 74 / 0.18);
+  --signa-success-border: #22c55e;
+
+  --signa-warning-text: #fde68a;
+  --signa-warning-bg: rgb(217 119 6 / 0.2);
+  --signa-warning-border: #f59e0b;
+
+  --signa-error-text: #fecaca;
+  --signa-error-bg: rgb(220 38 38 / 0.22);
+  --signa-error-border: #ef4444;
+
+  --signa-info-text: #c7d2fe;
+  --signa-info-bg: rgb(79 70 229 / 0.22);
+  --signa-info-border: #818cf8;
+
+  --signa-focus-ring: #c4b5fd;
+
+  --signa-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+  --signa-shadow-md: 0 4px 14px -2px rgb(0 0 0 / 0.45);
+  --signa-shadow-lg: 0 16px 32px -6px rgb(0 0 0 / 0.6);
+}

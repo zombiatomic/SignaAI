@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="Signa AI Icon 512">
+  <defs>
+    <linearGradient id="signa-grad-512" x1="48" y1="48" x2="464" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6D28D9" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#signa-grad-512)" />
+  <path d="M176 264V160a20 20 0 0 1 40 0v80M216 240V132a20 20 0 0 1 40 0v108M256 240V148a20 20 0 0 1 40 0v100M296 248V184a20 20 0 0 1 40 0v112c0 60-44 104-100 104h-12c-52 0-88-38.4-88-89.6V252a20 20 0 0 1 40 0v28" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M368 144c22.4 19.2 36 47.2 36 78.4" stroke="#DDD6FE" stroke-width="19" stroke-linecap="round" />
+  <path d="M394 112c32 28 52 68 52 112" stroke="#C4B5FD" stroke-width="15" stroke-linecap="round" opacity="0.8" />
+</svg>

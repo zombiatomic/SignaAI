@@ -1,0 +1,38 @@
+# Dependencias y artefactos de compilación
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Entornos y secretos (jamás subir credenciales reales)
+.env
+.env.*
+!.env.example
+
+# Reportes de pruebas y cobertura
+coverage/
+test-results/
+playwright-report/
+
+# Logs y temporales
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editores e IDEs
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Datos locales o modelos futuros (no versionar datos sensibles ni binarios pesados)
+datasets/
+*.onnx
+*.task

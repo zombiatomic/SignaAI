@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Signa AI">
+  <defs>
+    <linearGradient id="signa-grad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6D28D9" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#signa-grad)" />
+  <!-- Stylized open hand geometry + landmark nodes -->
+  <path d="M22 33V20a2.5 2.5 0 0 1 5 0v10M27 30V16.5a2.5 2.5 0 0 1 5 0V30M32 30V18.5a2.5 2.5 0 0 1 5 0V31M37 31V23a2.5 2.5 0 0 1 5 0v14c0 7.5-5.5 13-12.5 13H28c-6.5 0-11-4.8-11-11.2v-7.3a2.5 2.5 0 0 1 5 0V35" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Signal wave representing inclusive communication -->
+  <path d="M46 18c2.8 2.4 4.5 5.9 4.5 9.8" stroke="#DDD6FE" stroke-width="2.6" stroke-linecap="round" />
+  <circle cx="29.5" cy="16.5" r="2" fill="#FFFFFF" />
+  <circle cx="34.5" cy="18.5" r="2" fill="#FFFFFF" />
+  <circle cx="24.5" cy="20" r="2" fill="#FFFFFF" />
+</svg>
