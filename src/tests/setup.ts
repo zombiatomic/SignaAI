@@ -27,40 +27,44 @@ function createMemoryStorage(): Storage {
 }
 
 // Garantiza Storage compatible con jsdom incluso en Node 26+ (donde localStorage global puede requerir --localstorage-file)
-const localStorageMock = createMemoryStorage();
-const sessionStorageMock = createMemoryStorage();
+if (typeof window !== 'undefined') {
+  const localStorageMock = createMemoryStorage();
+  const sessionStorageMock = createMemoryStorage();
 
-Object.defineProperty(window, 'localStorage', {
-  configurable: true,
-  writable: true,
-  value: localStorageMock,
-});
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: localStorageMock,
+  });
 
-Object.defineProperty(window, 'sessionStorage', {
-  configurable: true,
-  writable: true,
-  value: sessionStorageMock,
-});
+  Object.defineProperty(window, 'sessionStorage', {
+    configurable: true,
+    writable: true,
+    value: sessionStorageMock,
+  });
+
+  // Mock controlado de matchMedia para jsdom
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
 
 afterEach(() => {
-  cleanup();
-  window.localStorage.clear();
-  window.sessionStorage.clear();
-  document.documentElement.classList.remove('dark');
-  delete document.documentElement.dataset.theme;
-});
-
-// Mock controlado de matchMedia para jsdom
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
+  if (typeof window !== 'undefined') {
+    cleanup();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    document.documentElement.classList.remove('dark');
+    delete document.documentElement.dataset.theme;
+  }
 });

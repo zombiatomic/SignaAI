@@ -3,8 +3,11 @@ import { Alert, Badge, Card } from '@/components/ui';
 import { APP_CONFIG } from '@/config/appConfig';
 import { Gate31StatusPanel } from '@/features/dataset/Gate31StatusPanel';
 import { PlannedPipelineSummary } from '@/features/models/PlannedPipelineSummary';
+import { getSupabaseStatus } from '@/services/supabase';
 
 export function AboutPage() {
+  const supabaseStatus = getSupabaseStatus();
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
@@ -39,6 +42,19 @@ export function AboutPage() {
           En esta entrega se preparan el Web App Manifest, los iconos y los metadatos básicos. El
           Service Worker definitivo y el funcionamiento sin conexión se implementarán y validarán en
           la Fase 7.
+        </Alert>
+
+        <Alert
+          variant={supabaseStatus.isConfigured ? 'success' : 'warning'}
+          title={
+            supabaseStatus.isConfigured
+              ? 'Cliente Supabase configurado en este entorno'
+              : 'Servicios backend Supabase sin configurar en este entorno'
+          }
+        >
+          {supabaseStatus.isConfigured
+            ? 'Las variables públicas del cliente Supabase están definidas. La aplicación sigue restringiendo los flujos de autenticación y rutas protegidas hasta la Entrega 1.3.'
+            : 'La aplicación opera con normalidad en modo frontend local sin enviar datos externos. Para conectar un proyecto remoto gratuito de desarrollo/pruebas, configura VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY siguiendo .env.example.'}
         </Alert>
       </Card>
 

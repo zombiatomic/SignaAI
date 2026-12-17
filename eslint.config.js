@@ -26,4 +26,10 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  {
+    files: ['tests/supabase/**/*.ts', 'vitest.supabase.config.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 );

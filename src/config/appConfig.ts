@@ -5,8 +5,8 @@ export const APP_CONFIG = {
   slogan: 'Conectando personas, eliminando barreras.',
   country: 'Ecuador',
   language: 'Lengua de Señas Ecuatoriana (LSEC)',
-  version: '0.1.0-entrega-1.1',
-  currentDelivery: 'Entrega 1.1 – Fundaciones frontend e identidad visual',
+  version: '0.2.0-entrega-1.2',
+  currentDelivery: 'Entrega 1.2 – Backend y base de datos Supabase (validación pendiente)',
   storageKeys: {
     theme: 'signa-ai-theme',
     privacyDraftSession: 'signa-ai-privacy-notice-draft',

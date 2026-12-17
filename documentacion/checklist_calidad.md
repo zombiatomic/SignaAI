@@ -1,7 +1,7 @@
 # Checklist Integral de Calidad y Seguridad (`checklist_calidad.md`) – Signa AI
 
 **Proyecto:** Signa AI  
-**Uso:** Lista de verificación obligatoria por entrega y antes del despliegue final (Fase 8). Cada ítem distingue su estado real vigente al cierre de la Entrega 1.1 (`ae98759`).
+**Uso:** Lista de verificación obligatoria por entrega y antes del despliegue final (Fase 8). Cada ítem distingue su estado real vigente al cierre parcial de la Entrega 1.2 (base `526873f` + infraestructura local Supabase pendiente de validación remota).
 
 ---
 
@@ -13,13 +13,13 @@
 - [x] Compilación de producción limpia sin errores (`npm run build`). *(Verificado en `ae98759`)*
 
 ## 2. Pruebas Unitarias
-- [x] Suite Vitest + React Testing Library operativa (`npm run test`: 5 archivos, 24/24 pruebas aprobadas). *(Verificado en `ae98759`)*
+- [x] Suite Vitest + React Testing Library operativa (`npm run test`: 7 archivos, 41/41 pruebas aprobadas — 24 frontend + 10 unitarias con mocks de servicios Supabase + 7 auditorías estáticas de migraciones SQL). *(Verificado en Entrega 1.2)*
 - [ ] Pruebas unitarias de paridad numérica del Esquema Canónico `v1` (Python vs. TypeScript ≤ $10^{-5}$). *(Pendiente – Entrega 2.3)*
 - [ ] Pruebas unitarias del estabilizador temporal, enfriamiento y rechazo de predicciones inciertas. *(Pendiente – Entrega 5.2)*
 
 ## 3. Pruebas de Integración
 - [x] Integración de enrutamiento público, guardias de rutas protegidas, contexto de tema y borrador de aviso de privacidad probados en RTL. *(Verificado en `ae98759`)*
-- [ ] Integración real con Supabase Auth, PostgreSQL RLS, Storage privado y URLs firmadas. *(Pendiente – Entregas 1.2 y 1.3)*
+- [ ] Integración real con Supabase Auth, PostgreSQL RLS, 4 buckets privados y URLs firmadas (`npm run test:supabase` y `supabase/verification/negative_rls_checks.sql` preparados; pendiente instancia remota `dev`). *(Pendiente – Validación real Entrega 1.2 y Entrega 1.3)*
 - [ ] Integración de `CameraController` + `HandLandmarker` local + `OnnxModelRunner` con verificación SHA-256. *(Pendiente – Fases 2 y 5)*
 - [ ] Sincronización diferida idempotente de progreso educativo al recuperar conectividad. *(Pendiente – Fase 7)*
 
@@ -73,7 +73,7 @@
 - [ ] Reconocimiento y mensajes verificados en modo avión real con degradación elegante de funciones cloud y TTS local.
 
 ## 12. Revisión Humana Obligatoria
-- [x] Aprobación condicional de Fase 0 (Prompt 03) y aprobación formal de Entrega 1.1 + Refinamiento visual (`ae98759`). *(Evidencia registrada en `bitacora_ia.md`)*
-- [ ] Revisión y aprobación humana de la alineación SDD actual (Prompt 06) antes de iniciar Entrega 1.2.
+- [x] Aprobación condicional de Fase 0 (Prompt 03), aprobación de Entrega 1.1 + Refinamiento visual (`ae98759`) y aprobación de alineación SDD (`526873f` en Prompt 07). *(Evidencia registrada en `bitacora_ia.md`)*
+- [ ] Creación/confirmación de proyecto remoto gratuito Supabase `dev` y aprobación final de Entrega 1.2 tras pruebas reales RLS.
 - [ ] Revisión lingüística por especialista acreditado `ESP01` y revisión jurídica LOPDP antes de cualquier captura real.
 - [ ] Evaluación de usabilidad (SUS) con usuarios reales y personas sordas usuarias de LSEC (Entrega 8.4).
