@@ -30,15 +30,15 @@ export function PrivacyModal({ isOpen, onAccept, onReject, onClose }: PrivacyMod
             onClick={onClose}
             className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--signa-primary-text)] underline-offset-4 hover:underline"
           >
-            <span>Ver información completa de privacidad</span>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span>Información de privacidad</span>
+            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5">
-            <Button variant="outline" onClick={onReject}>
+          <div className="flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+            <Button variant="outline" size="sm" onClick={onReject}>
               Rechazar y volver
             </Button>
-            <Button variant="primary" onClick={onAccept}>
+            <Button variant="primary" size="sm" onClick={onAccept}>
               Entiendo y continuar
             </Button>
           </div>

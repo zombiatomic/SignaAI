@@ -8,9 +8,17 @@ export interface EmptyStateProps {
   icon?: ReactNode;
   action?: ReactNode;
   className?: string;
+  headingAs?: 'h1' | 'h2' | 'h3';
 }
 
-export function EmptyState({ title, description, icon, action, className }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  description,
+  icon,
+  action,
+  className,
+  headingAs: Heading = 'h3',
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
@@ -24,7 +32,9 @@ export function EmptyState({ title, description, icon, action, className }: Empt
       >
         {icon ?? <Inbox className="h-6 w-6" />}
       </div>
-      <h3 className="text-base sm:text-lg font-bold text-[var(--signa-text-primary)]">{title}</h3>
+      <Heading className="text-base sm:text-lg font-bold text-[var(--signa-text-primary)]">
+        {title}
+      </Heading>
       <p className="mt-2 max-w-md text-sm sm:text-base text-[var(--signa-text-muted)]">
         {description}
       </p>

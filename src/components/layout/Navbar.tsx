@@ -15,10 +15,10 @@ export function Navbar() {
         <Link
           to={PUBLIC_ROUTES.home}
           className="inline-flex min-h-[44px] items-center rounded-lg focus-visible:outline-offset-4"
-          aria-label="Signa AI – Ir a la página de inicio"
           onClick={() => setMobileOpen(false)}
         >
           <SignaLogo size="sm" />
+          <span className="sr-only"> – Ir a la página de inicio</span>
         </Link>
 
         {/* Navegación escritorio */}

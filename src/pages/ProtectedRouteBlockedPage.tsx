@@ -16,6 +16,7 @@ export function ProtectedRouteBlockedPage({ route }: ProtectedRouteBlockedPagePr
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
       <ErrorState
+        headingAs="h1"
         title={`Acceso restringido: ${route.title}`}
         description={`La ruta "${route.path}" requiere autenticación real y validación de permisos en servidor para el rol ${route.requiredRoles.join(', ')}. El acceso está bloqueado en la Entrega 1.1 hasta implementar Supabase Auth y Row Level Security (${route.phaseReference}).`}
         action={

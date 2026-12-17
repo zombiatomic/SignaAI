@@ -7,6 +7,7 @@ export function NotFoundPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
       <EmptyState
+        headingAs="h1"
         icon={<Compass className="h-6 w-6" />}
         title="Error 404 – Página no encontrada"
         description="La dirección que solicitaste no existe dentro de Signa AI o fue movida. Puedes regresar a la página principal o ir directamente al módulo de reconocimiento."

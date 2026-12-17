@@ -1,16 +1,16 @@
-export type GateItemStatus = 'verificado' | 'pendiente' | 'bloqueado';
+export type GateItemStatus = 'verificado' | 'verificacion_parcial' | 'pendiente' | 'bloqueado';
 
 export interface Gate31ChecklistItem {
   id: string;
   aspect: string;
   status: GateItemStatus;
   detail: string;
+  breakdown?: string[];
 }
 
 /**
- * Estado documental vigente de la Compuerta Temprana 3.1.
- * No bloquea el frontend inicial (Entrega 1.1), pero bloquea descargas,
- * capturas reales de participantes y entrenamiento de modelos.
+ * Estado documental vigente de la Compuerta Temprana 3.1 (revisado en Validación Final 1.1).
+ * No bloquea el frontend inicial, pero bloquea descargas, capturas reales y entrenamiento.
  */
 export const GATE_31_ITEMS: Gate31ChecklistItem[] = [
   {
@@ -18,14 +18,23 @@ export const GATE_31_ITEMS: Gate31ChecklistItem[] = [
     aspect: 'Disponibilidad de datasets públicos LSEC',
     status: 'pendiente',
     detail:
-      'Se identificó AI-Ready Ecuadorian Sign Language Corpus en Zenodo (CC BY 4.0, 1.270 videos), pero su contenido estático sigue pendiente de inspección directa (sin descarga autorizada aún).',
+      'Se identificó AI-Ready Ecuadorian Sign Language Corpus en Zenodo (1.270 videos), pero su contenido estático sigue pendiente de inspección directa (sin descarga autorizada aún).',
   },
   {
     id: 'G31-02',
-    aspect: 'Licencias de uso',
-    status: 'verificado',
+    aspect:
+      'Licencias de uso, derechos sobre muestras y restricciones legales (Zenodo / diccionarios)',
+    status: 'verificacion_parcial',
     detail:
-      'Metadatos públicos de Zenodo reportan licencia CC BY 4.0; diccionarios CONADIS/FENASEC clasificados estrictamente como referencia lingüística (no dataset ML).',
+      'Una licencia pública declarada en metadatos (CC BY 4.0) NO demuestra automáticamente que todas las muestras puedan usarse sin restricciones para entrenamiento. Se desglosa por dimensión:',
+    breakdown: [
+      'Licencia declarada en metadatos: CC BY 4.0 verificada en el registro público de Zenodo.',
+      'Licencia aplicable a los archivos: Pendiente de inspección directa del archivo LICENSE y metadatos internos (sin descarga autorizada).',
+      'Derechos sobre las muestras: Pendiente verificar cesiones de imagen y permisos de los firmantes en los videos.',
+      'Compatibilidad lingüística con LSEC: Declarado como LSEC en metadatos; pendiente auditar proporción real de señas estáticas.',
+      'Autorización para entrenamiento: Pendiente de dictamen tras revisar archivo de licencia, términos derivados y origen de muestras.',
+      'Restricciones de datos personales (LOPDP): Pendiente evaluación jurídica sobre videos con rostros/personas antes de cualquier descarga o uso. Diccionarios CONADIS/FENASEC clasificados estrictamente como referencia educativa (no dataset ML).',
+    ],
   },
   {
     id: 'G31-03',

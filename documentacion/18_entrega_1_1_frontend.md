@@ -4,7 +4,7 @@
 **Eslogan:** *Conectando personas, eliminando barreras.*  
 **Fase:** Fase 1 – Fundaciones del sistema · **Entrega 1.1**  
 **Fecha de elaboración:** 15 de diciembre de 2026  
-**Estado:** Implementación frontend completada, pruebas unitarias/estáticas/build aprobadas; capturas y verificación automatizada en Chrome real pendientes de habilitar depuración remota del navegador (`chrome://inspect/#remote-debugging`).
+**Estado:** **VALIDADA – LISTA PARA APROBACIÓN DEFINITIVA.** Todas las verificaciones automatizadas (TypeScript, ESLint, Prettier, 24 pruebas Vitest, compilación de producción, 5 suites Playwright Chromium + `axe-core` sobre los 5 viewports responsivos y 10 capturas PNG reales) fueron ejecutadas y aprobadas tras corregir 5 hallazgos reales detectados en la validación final (ver [19_validacion_final_entrega_1_1.md](19_validacion_final_entrega_1_1.md)).
 
 ---
 
@@ -89,6 +89,8 @@ La estructura sigue la arquitectura modular aprobada de siete subsistemas, imple
 | `eslint-config-prettier` | `10.2.0` |
 | `prettier` | `3.10.3` |
 | `globals` | `15.15.0` |
+| `@playwright/test` | `1.66.0` |
+| `@axe-core/playwright` | `4.14.1` |
 
 *(Confirmado: cero dependencias de MediaPipe, ONNX Runtime Web, TensorFlow, Dexie o Supabase instaladas en esta entrega).*
 
@@ -172,26 +174,23 @@ SignaAI/
 - `npm run build` (`tsc -b && vite build`): **Aprobado en 2.98 s** (`dist/index.html` 1.17 kB, CSS 36.05 kB, JS 368.43 kB).
 
 ### 9.2 Pruebas unitarias e integración automatizadas (`npm run test` – Vitest + React Testing Library)
-**Resultado real ejecutado:** **5 archivos de prueba aprobados / 23 pruebas aprobadas / 0 fallos** (duración: `10.60 s`):
-- `HomePage.test.tsx` (1 prueba): Renderizado de inicio, eslogan, CTAs y alcance honesto.
-- `RoutingAndSecurity.test.tsx` (10 pruebas): Navegación entre rutas públicas, bloqueo estricto de las 8 rutas protegidas y página 404.
-- `RecognitionAndPrivacy.test.tsx` (3 pruebas): Apertura automática del modal de privacidad, verificación de 0 llamadas a `navigator.mediaDevices.getUserMedia`, rechazo del modal, estado inicial sin predicciones/porcentajes ficticios, edición manual, copia y limpieza del `MessageComposer`.
-- `ThemeAndAccessibility.test.tsx` (3 pruebas): Cambio modo claro/oscuro, persistencia en `localStorage`, restauración al recargar, `SkipLink` y cierre modal con `Escape`.
-- `ComponentsAndPages.test.tsx` (6 pruebas): Componentes UI accesibles, menú móvil (`aria-expanded`), biblioteca sin imágenes falsas de LSEC/ASL, formularios auth deshabilitados, Compuerta 3.1 en `/acerca-de` y modal de pantalla grande.
+**Resultado real ejecutado:** **5 archivos de prueba aprobados / 24 pruebas aprobadas / 0 fallos** (duración: `12.41 s`), incluyendo la verificación específica de cierre con `Escape` del modal de privacidad sin registrar aceptación ni exponer el reconocimiento.
 
-### 9.3 Pruebas automatizadas de navegador y verificación visual responsive (Pendientes / Bloqueadas por configuración local de Chrome)
-- El servidor local se inició correctamente en `http://localhost:5173/`.
-- Al intentar conectar el subagente de navegador Chrome DevTools para medir `scrollWidth <= innerWidth` en `360 px`, `390 px`, `768 px`, `1024 px` y `1440 px` y tomar capturas reales, la conexión devolvió error `ENOENT` en `DevToolsActivePort` porque la depuración remota de Chrome (`chrome://inspect/#remote-debugging`) no estaba habilitada en el equipo anfitrión.
-- **Honestidad de verificación:** No se declaran aprobadas las pruebas visuales en navegador real ni se incluyen capturas simuladas. Dichas pruebas y capturas quedan pendientes de habilitar Chrome Remote Debugging o de verificación manual directa en `http://localhost:5173/`.
+### 9.3 Pruebas automatizadas de navegador y accesibilidad (`npm run test:e2e` – Playwright Chromium + `axe-core`)
+**Resultado real ejecutado:** **5/5 suites aprobadas / 0 fallos** (duración: `8.6 s`) sobre instancia independiente de Chromium (`Chrome for Testing 160.0.8195.19`) sirviendo la compilación de producción (`vite preview` en `http://127.0.0.1:4173`):
+- **Responsive (5 viewports):** `360×800`, `390×844`, `768×1024`, `1024×768` y `1440×900 px` con `scrollWidth <= innerWidth` (0 desbordamiento horizontal), menú móvil ≥ 44×44 px y 0 errores de consola.
+- **Accesibilidad automatizada (`axe-core` WCAG 2.0/2.1/2.2 A y AA + `prefers-reduced-motion: reduce`):** **0 violaciones** en todas las rutas públicas, modal de privacidad, modo claro/oscuro, ruta protegida bloqueada y 404 (tras corregir 2 violaciones reales `label-content-name-mismatch` y `scrollable-region-focusable`). *(Nota: las pruebas automatizadas no sustituyen la auditoría manual completa con lectores de pantalla planificada en Fase 8).*
+- **Privacidad y seguridad:** 0 llamadas a `getUserMedia`, 0 peticiones de red externas, bloqueo de las 8 rutas protegidas y 0 datos personales almacenados.
+- **Evidencias visuales reales:** 10 capturas PNG guardadas en `documentacion/evidencias/entrega_1_1/`.
 
 ---
 
-## 10. Estado de la Compuerta Temprana 3.1
+## 10. Estado de la Compuerta Temprana 3.1 (Revisado)
 
 | ID | Aspecto | Estado actual |
 |---|---|---|
 | `G31-01` | Disponibilidad de datasets públicos LSEC | **Pendiente** (inspección directa de Zenodo diferida hasta autorización) |
-| `G31-02` | Licencias de uso | **Verificado** (metadatos Zenodo CC BY 4.0; diccionarios CONADIS/FENASEC solo referencia) |
+| `G31-02` | Licencias de uso, derechos sobre muestras y restricciones legales | **Verificación parcial** (CC BY 4.0 solo confirmada en metadatos Zenodo; pendientes: archivo `LICENSE`, derechos de firmantes, compatibilidad LSEC estática, autorización de entrenamiento y revisión LOPDP; diccionarios CONADIS/FENASEC estrictamente referencia educativa) |
 | `G31-03` | Compatibilidad lingüística (LSEC estática) | **Pendiente** |
 | `G31-04` | Identificación de participantes en fuentes públicas | **Pendiente** (aplica `RN16` si no existe ID de firmante) |
 | `G31-05` | Validación del vocabulario preliminar (25 señas) por `ESP01` | **Bloqueado** (requiere especialista acreditado) |

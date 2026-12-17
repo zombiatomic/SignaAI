@@ -63,15 +63,25 @@ export function RecognitionPage() {
         </Alert>
       )}
 
-      {decision === 'rejected' ? (
+      {decision !== 'accepted_draft' ? (
         <EmptyState
           icon={<ShieldAlert className="h-6 w-6" />}
-          title="Acceso al área de reconocimiento en pausa"
-          description="Has decidido no aceptar el borrador del aviso de privacidad en esta sesión. Tu cámara permanece completamente inactiva. Puedes revisar nuevamente el aviso cuando lo desees o continuar explorando otras secciones públicas."
+          title={
+            decision === 'rejected'
+              ? 'Acceso al área de reconocimiento en pausa'
+              : 'Aviso de privacidad pendiente de confirmación'
+          }
+          description={
+            decision === 'rejected'
+              ? 'Has decidido no aceptar el borrador del aviso de privacidad en esta sesión. Tu cámara permanece completamente inactiva. Puedes revisar nuevamente el aviso cuando lo desees o continuar explorando otras secciones públicas.'
+              : 'Cerraste el aviso sin registrar aceptación. Para acceder al área visual de reconocimiento debes confirmar la lectura del borrador preliminar. Ningún permiso de cámara ha sido solicitado.'
+          }
           action={
             <>
               <Button variant="primary" onClick={openModal}>
-                Volver a leer aviso de privacidad
+                {decision === 'rejected'
+                  ? 'Volver a leer aviso de privacidad'
+                  : 'Abrir aviso de privacidad'}
               </Button>
               <Link
                 to={PUBLIC_ROUTES.library}
@@ -90,12 +100,11 @@ export function RecognitionPage() {
         />
       ) : (
         <div className="space-y-6">
-          {decision === 'accepted_draft' && (
-            <Alert variant="success" title="Aviso preliminar confirmado (cámara inactiva)">
-              Confirmaste la lectura del borrador del aviso de privacidad en esta sesión. Tal como
-              exige la regla RN02, aceptar el aviso nunca activa la cámara automáticamente.
-            </Alert>
-          )}
+          <Alert variant="success" title="Aviso preliminar confirmado (cámara inactiva)">
+            Confirmaste la lectura del borrador del aviso de privacidad en esta sesión (no
+            constituye consentimiento jurídico definitivo). Tal como exige la regla RN02, aceptar el
+            aviso nunca activa la cámara automáticamente.
+          </Alert>
 
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">

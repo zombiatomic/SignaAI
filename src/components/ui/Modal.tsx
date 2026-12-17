@@ -96,7 +96,13 @@ export function Modal({
           )}
         </div>
 
-        <div className="overflow-y-auto px-5 py-4 sm:px-6 text-sm sm:text-base text-[var(--signa-text-secondary)]">
+        <div
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          role="region"
+          aria-label={`Contenido de ${title}`}
+          className="overflow-y-auto px-5 py-4 sm:px-6 text-sm sm:text-base text-[var(--signa-text-secondary)]"
+        >
           {children}
         </div>
 

@@ -41,6 +41,19 @@ describe('Página de reconocimiento, modal de privacidad y ausencia de cámara/p
     ).toBeDisabled();
   });
 
+  it('permite cerrar el modal con Escape sin registrar aceptación ni exponer el reconocimiento', async () => {
+    const user = userEvent.setup();
+    renderAppAt('/reconocimiento');
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(/Aviso de privacidad pendiente de confirmación/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Cámara inactiva en Entrega 1\.1/i)).not.toBeInTheDocument();
+    expect(window.sessionStorage.getItem('signa-ai-privacy-notice-draft')).toBeNull();
+  });
+
   it('permite rechazar el aviso de privacidad y ofrece retorno limpio sin activar cámara', async () => {
     const user = userEvent.setup();
     renderAppAt('/reconocimiento');
