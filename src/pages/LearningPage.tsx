@@ -7,11 +7,11 @@ export function LearningPage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
         title="Modo de aprendizaje y práctica"
-        description="Espacio diseñado para practicar señas estáticas de LSEC con retroalimentación visual y seguimiento de progreso para usuarios registrados (APR01)."
+        description="Espacio pensado para practicar señas estáticas de LSEC con retroalimentación visual y seguimiento de progreso."
         badge={
           <>
-            <Badge variant="secondary">Módulo educativo – Fase 6</Badge>
-            <Badge variant="neutral">Prioridad posterior al núcleo de reconocimiento</Badge>
+            <Badge variant="secondary">Próximamente</Badge>
+            <Badge variant="neutral">Para usuarios registrados</Badge>
           </>
         }
       />

@@ -72,13 +72,11 @@ describe('Componentes UI reutilizables, menú móvil y páginas secundarias', ()
 
   it('muestra los formularios de login y registro deshabilitados sin simular autenticación', () => {
     renderAppAt('/login');
-    expect(
-      screen.getByRole('button', { name: /Iniciar sesión \(Pendiente Entrega 1\.3\)/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Iniciar sesión \(Próximamente\)/i })).toBeDisabled();
 
     renderAppAt('/registro');
     expect(
-      screen.getByRole('button', { name: /Crear cuenta de aprendiz \(Pendiente Entrega 1\.3\)/i }),
+      screen.getByRole('button', { name: /Crear cuenta de aprendiz \(Próximamente\)/i }),
     ).toBeDisabled();
   });
 

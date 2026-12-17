@@ -29,16 +29,12 @@ describe('Página de reconocimiento, modal de privacidad y ausencia de cámara/p
     expect(getUserMediaSpy).not.toHaveBeenCalled();
 
     // Verifica estado inicial honesto sin predicciones ficticias ni cámara activa
-    expect(screen.getByText(/Cámara inactiva en Entrega 1\.1/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Activar cámara \(Pendiente Fase 2\)/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole('heading', { level: 2, name: /Cámara inactiva/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Activar cámara \(Próximamente\)/i })).toBeDisabled();
     expect(screen.getByText(/Sin detección activa/i)).toBeInTheDocument();
-    expect(screen.getByText(/No disponible \(Fase 5\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/No disponible aún/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Confirmar y agregar al mensaje/i })).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: /Reproducir voz \(Pendiente Entrega 5\.4\)/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Reproducir voz \(Próximamente\)/i })).toBeDisabled();
   });
 
   it('permite cerrar el modal con Escape sin registrar aceptación ni exponer el reconocimiento', async () => {
@@ -50,7 +46,9 @@ describe('Página de reconocimiento, modal de privacidad y ausencia de cámara/p
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText(/Aviso de privacidad pendiente de confirmación/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Cámara inactiva en Entrega 1\.1/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: /Cámara inactiva/i }),
+    ).not.toBeInTheDocument();
     expect(window.sessionStorage.getItem('signa-ai-privacy-notice-draft')).toBeNull();
   });
 
@@ -61,7 +59,7 @@ describe('Página de reconocimiento, modal de privacidad y ausencia de cámara/p
     await user.click(screen.getByRole('button', { name: /Rechazar y volver/i }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText(/Acceso al área de reconocimiento en pausa/i)).toBeInTheDocument();
+    expect(screen.getByText(/Área de reconocimiento en pausa/i)).toBeInTheDocument();
   });
 
   it('permite edición manual, copia local y limpieza en el constructor de mensajes', async () => {

@@ -1,4 +1,4 @@
-import { HelpCircle, ShieldAlert } from 'lucide-react';
+import { Gauge, ShieldAlert } from 'lucide-react';
 import { Badge, ProgressBar } from '@/components/ui';
 import type { ConfidenceLevel } from '@/types/recognition';
 
@@ -15,42 +15,39 @@ const LEVEL_META: Record<
     barVariant: 'neutral' | 'warning' | 'success' | 'error';
   }
 > = {
-  none: { text: 'Sin inferencia activa', badgeVariant: 'neutral', barVariant: 'neutral' },
-  low: { text: 'Incierta / Rechazada', badgeVariant: 'warning', barVariant: 'warning' },
-  medium: { text: 'Confianza media (orientativa)', badgeVariant: 'warning', barVariant: 'warning' },
-  high: { text: 'Confianza alta (orientativa)', badgeVariant: 'success', barVariant: 'success' },
+  none: { text: 'Sin análisis activo', badgeVariant: 'neutral', barVariant: 'neutral' },
+  low: { text: 'Incierta / No reconocida', badgeVariant: 'warning', barVariant: 'warning' },
+  medium: { text: 'Confianza media', badgeVariant: 'warning', barVariant: 'warning' },
+  high: { text: 'Confianza alta', badgeVariant: 'success', barVariant: 'success' },
 };
 
 /**
- * Indicador visual de confianza del modelo.
- * Nunca muestra porcentajes inventados cuando no hay inferencia real.
+ * Indicador visual de confianza orientativa del reconocimiento.
+ * Nunca muestra porcentajes inventados cuando no existe inferencia real.
  */
 export function ConfidenceIndicator({ confidencePercent, level }: ConfidenceIndicatorProps) {
   const meta = LEVEL_META[level];
 
   return (
-    <div className="space-y-2.5 rounded-[var(--signa-radius-md)] border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5">
+    <div className="space-y-2.5 rounded-xl border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--signa-text-secondary)]">
-          <HelpCircle className="h-4 w-4" aria-hidden="true" />
-          <span>Indicador de confianza del modelo</span>
+          <Gauge className="h-4 w-4" aria-hidden="true" />
+          <span>Nivel de confianza</span>
         </span>
         <Badge variant={meta.badgeVariant}>{meta.text}</Badge>
       </div>
 
       <ProgressBar
-        label="Confianza estadística estimada"
+        label="Confianza estimada"
         value={confidencePercent}
-        valueText={confidencePercent === null ? 'No disponible (Fase 5)' : `${confidencePercent}%`}
+        valueText={confidencePercent === null ? 'No disponible aún' : `${confidencePercent}%`}
         variant={meta.barVariant}
       />
 
       <p className="inline-flex items-start gap-1.5 text-xs text-[var(--signa-text-muted)]">
         <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>
-          Este indicador será exclusivamente orientativo cuando el modelo ONNX esté entrenado y no
-          constituye garantía absoluta de exactitud lingüística.
-        </span>
+        <span>Indicador orientativo; no representa una garantía absoluta de exactitud.</span>
       </p>
     </div>
   );

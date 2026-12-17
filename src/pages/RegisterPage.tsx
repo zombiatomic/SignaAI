@@ -20,14 +20,14 @@ export function RegisterPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
-        title="Registro de aprendiz (APR01)"
-        description="El registro será opcional y exclusivo para guardar progreso en el modo de aprendizaje. El reconocimiento básico y la biblioteca educativa nunca exigirán cuenta."
+        title="Crear cuenta de aprendiz"
+        description="El registro será opcional y servirá para guardar tu avance en el modo de aprendizaje. El reconocimiento básico y la biblioteca nunca exigirán cuenta."
         badge={
           <>
             <Badge variant="warning" icon={<Lock className="h-3.5 w-3.5" />}>
-              Integración pendiente (Entrega 1.3)
+              Disponible próximamente
             </Badge>
-            <Badge variant="neutral">Rol asignado en servidor: APR01</Badge>
+            <Badge variant="neutral">Cuenta de aprendizaje</Badge>
           </>
         }
       />
@@ -64,10 +64,10 @@ export function RegisterPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             disabled
-            helperText="En la Entrega 1.3 se validará fortaleza de contraseña y confirmación por correo."
+            helperText="Cuando se habilite el registro se validará contraseña segura y confirmación por correo."
           />
 
-          <div className="flex items-start gap-3 rounded-[var(--signa-radius-md)] border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5">
+          <div className="flex items-start gap-3 rounded-xl border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5">
             <input
               id={checkboxId}
               type="checkbox"
@@ -84,15 +84,14 @@ export function RegisterPage() {
               >
                 borrador del aviso de privacidad
               </Link>{' '}
-              (casilla nunca premarcada; el registro real se habilitará en Entrega 1.3).
+              (esta casilla nunca aparecerá premarcada).
             </label>
           </div>
 
-          <Alert variant="info" title="Prevención de escalamiento de privilegios (Regla RN10)">
-            Toda cuenta creada desde este formulario recibirá estrictamente el rol{' '}
-            <strong>APR01 (Aprendiz)</strong> desde el servidor. Los roles de especialista (ESP01) y
-            administrador (ADM01) solo pueden asignarse mediante acreditación administrativa
-            auditada.
+          <Alert variant="info" title="Control seguro de permisos">
+            Las cuentas creadas desde este formulario corresponden exclusivamente al perfil de
+            aprendiz. Los permisos de especialista en LSEC o administración requieren acreditación
+            verificada.
           </Alert>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -102,7 +101,7 @@ export function RegisterPage() {
               disabled
               leftIcon={<UserPlus className="h-4 w-4" />}
             >
-              Crear cuenta de aprendiz (Pendiente Entrega 1.3)
+              Crear cuenta de aprendiz (Próximamente)
             </Button>
             <Link
               to={PUBLIC_ROUTES.login}

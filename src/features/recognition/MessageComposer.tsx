@@ -10,9 +10,8 @@ export interface MessageComposerProps {
 }
 
 /**
- * Constructor manual de mensajes.
- * Entrega 1.1: edición manual, copia local al portapapeles, limpieza y vista en pantalla grande
- * operan localmente. La síntesis de voz (TTS) se indica explícitamente como pendiente (Entrega 5.4).
+ * Constructor manual de mensajes con edición, copia local, limpieza y vista en pantalla grande.
+ * La síntesis de voz (TTS) se indica honestamente como próxima función.
  */
 export function MessageComposer({ initialText = '' }: MessageComposerProps) {
   const [message, setMessage] = useState(initialText);
@@ -44,7 +43,11 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
   };
 
   return (
-    <Card as="section" aria-labelledby="message-composer-heading" className="space-y-4">
+    <Card
+      as="section"
+      aria-labelledby="message-composer-heading"
+      className="space-y-4 shadow-[var(--signa-shadow-sm)]"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2
@@ -54,7 +57,8 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
             Constructor de mensajes
           </h2>
           <p className="text-xs sm:text-sm text-[var(--signa-text-muted)]">
-            Edita, copia o muestra tu mensaje en pantalla grande. No se guarda historial automático.
+            Redacta, copia o muestra tu mensaje en pantalla grande. No se guarda historial
+            automático.
           </p>
         </div>
         <Badge variant="secondary">Edición local activa</Badge>
@@ -69,21 +73,21 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
         </label>
         <textarea
           id={textareaId}
-          rows={4}
+          rows={3}
           value={message}
           onChange={(event) => {
             setMessage(event.target.value);
             if (copyFeedback !== 'idle') setCopyFeedback('idle');
           }}
-          placeholder="Escribe aquí manualmente para probar la edición, copia o lectura en pantalla grande. En la Fase 5 podrás agregar señas confirmadas desde el reconocedor."
-          className="w-full rounded-[var(--signa-radius-md)] border border-[var(--signa-border-strong)] bg-[var(--signa-surface)] p-3.5 text-base text-[var(--signa-text-primary)] placeholder:text-[var(--signa-text-muted)] transition-colors hover:border-[var(--signa-primary)]"
+          placeholder="Escribe aquí tu mensaje para copiarlo o mostrarlo en pantalla grande. Próximamente podrás añadir señas confirmadas desde la cámara."
+          className="w-full rounded-xl border border-[var(--signa-border-strong)] bg-[var(--signa-surface)] p-3.5 text-base text-[var(--signa-text-primary)] placeholder:text-[var(--signa-text-muted)] transition-colors hover:border-[var(--signa-primary)]"
         />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--signa-text-muted)]">
           <span>
             {countWords(message)} {countWords(message) === 1 ? 'palabra' : 'palabras'} ·{' '}
             {countCharacters(message)} caracteres
           </span>
-          <span>Procesamiento 100% en tu dispositivo</span>
+          <span>Permanece solo en tu dispositivo</span>
         </div>
       </div>
 
@@ -95,7 +99,7 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
 
       {copyFeedback === 'error' && (
         <Alert variant="error" title="No se pudo acceder al portapapeles">
-          Selecciona el texto en el cuadro superior y usa Ctrl+C (o Cmd+C) para copiarlo.
+          Selecciona el texto y usa Ctrl+C (o Cmd+C) para copiarlo.
         </Alert>
       )}
 
@@ -106,7 +110,7 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
           leftIcon={<Volume2 className="h-4 w-4" />}
           aria-describedby="tts-pending-note"
         >
-          Reproducir voz (Pendiente Entrega 5.4)
+          Reproducir voz (Próximamente)
         </Button>
 
         <Button
@@ -140,8 +144,8 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
       </div>
 
       <p id="tts-pending-note" className="text-xs text-[var(--signa-text-muted)]">
-        La conversión de texto a voz (Web Speech API) se integrará en la Entrega 5.4. La vista en
-        pantalla grande ofrece una alternativa visual inmediata sin depender del sonido.
+        La lectura en voz alta estará disponible próximamente. La opción &ldquo;Pantalla
+        grande&rdquo; ofrece una alternativa visual inmediata sin depender del audio.
       </p>
 
       <LiveRegion message={announcement} />

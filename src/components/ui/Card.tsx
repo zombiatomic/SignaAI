@@ -5,6 +5,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   padding?: 'none' | 'sm' | 'md' | 'lg';
   as?: 'div' | 'section' | 'article';
+  interactive?: boolean;
 }
 
 const PADDING_MAP = {
@@ -18,11 +19,20 @@ export function Card({
   children,
   padding = 'md',
   as: Component = 'div',
+  interactive = false,
   className,
   ...props
 }: CardProps) {
   return (
-    <Component className={cn('signa-card', PADDING_MAP[padding], className)} {...props}>
+    <Component
+      className={cn(
+        'signa-card',
+        interactive && 'signa-card-interactive',
+        PADDING_MAP[padding],
+        className,
+      )}
+      {...props}
+    >
       {children}
     </Component>
   );

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderAppAt } from './testUtils';
 
 describe('Página de inicio de Signa AI', () => {
-  it('renderiza identidad visual, eslogan, CTA principal y alcance académico honesto', () => {
+  it('renderiza identidad visual, eslogan, ilustración conceptual, CTAs y alcance honesto', () => {
     renderAppAt('/');
 
     expect(
@@ -22,13 +22,16 @@ describe('Página de inicio de Signa AI', () => {
       '/biblioteca',
     );
     expect(
-      screen.getByText(
-        /El reconocimiento real de señas, la cámara y la síntesis de voz aún no están activos/i,
-      ),
+      screen.getByRole('img', {
+        name: /Ilustración conceptual de una mano con 21 puntos de referencia/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/el reconocimiento real con cámara y la voz aún no están activos/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/¿Cómo funcionará Signa AI\?/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/No pretende traducir conversaciones continuas ni sustituir/i),
+      screen.getByText(/No traduce conversaciones continuas ni sustituye a intérpretes/i),
     ).toBeInTheDocument();
   });
 });

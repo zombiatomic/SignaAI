@@ -12,7 +12,7 @@ export interface PrivacyModalProps {
 }
 
 /**
- * Modal accesible del aviso de privacidad previo a las funcionalidades de reconocimiento.
+ * Modal accesible del aviso de privacidad preliminar previo al reconocimiento.
  * Aceptarlo únicamente habilita el acceso visual a la interfaz; nunca activa la cámara.
  */
 export function PrivacyModal({ isOpen, onAccept, onReject, onClose }: PrivacyModalProps) {
@@ -21,7 +21,7 @@ export function PrivacyModal({ isOpen, onAccept, onReject, onClose }: PrivacyMod
       isOpen={isOpen}
       onClose={onClose ?? onReject}
       title="Aviso de privacidad preliminar – Signa AI"
-      description="Lee esta información antes de continuar al área de reconocimiento. Aceptar no enciende tu cámara."
+      description="Revisa cómo cuidamos tu privacidad antes de continuar. Aceptar no activa tu cámara."
       closeOnBackdropClick={false}
       footer={
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

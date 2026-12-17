@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const EVIDENCE_DIR = 'documentacion/evidencias/entrega_1_1';
+const EVIDENCE_DIR = 'documentacion/evidencias/refinamiento_visual';
 
 const RESPONSIVE_VIEWPORTS = [
   { name: '360x800', width: 360, height: 800, isMobile: true },
@@ -108,7 +108,7 @@ test.describe('Validación Final Entrega 1.1 – Playwright Chromium + axe-core'
         await page.getByRole('button', { name: /Entiendo y continuar/i }).click();
       }
 
-      await expect(page.getByText(/Cámara inactiva en Entrega 1\.1/i)).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: /Cámara inactiva/i })).toBeVisible();
       const recMetrics = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -155,7 +155,9 @@ test.describe('Validación Final Entrega 1.1 – Playwright Chromium + axe-core'
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
     await expect(page.getByText(/Aviso de privacidad pendiente de confirmación/i)).toBeVisible();
-    await expect(page.getByText(/Cámara inactiva en Entrega 1\.1/i)).not.toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: /Cámara inactiva/i }),
+    ).not.toBeVisible();
 
     const storageAfterEscape = await page.evaluate(() => ({
       session: window.sessionStorage.getItem('signa-ai-privacy-notice-draft'),
@@ -168,13 +170,13 @@ test.describe('Validación Final Entrega 1.1 – Playwright Chromium + axe-core'
     await page.getByRole('button', { name: /Abrir aviso de privacidad/i }).click();
     await expect(dialog).toBeVisible();
     await page.getByRole('button', { name: /Rechazar y volver/i }).click();
-    await expect(page.getByText(/Acceso al área de reconocimiento en pausa/i)).toBeVisible();
+    await expect(page.getByText(/Área de reconocimiento en pausa/i)).toBeVisible();
 
     // Reabrir y aceptar explícitamente (sin activar cámara)
     await page.getByRole('button', { name: /Volver a leer aviso de privacidad/i }).click();
     await page.getByRole('button', { name: /Entiendo y continuar/i }).click();
     await expect(dialog).not.toBeVisible();
-    await expect(page.getByText(/Cámara inactiva en Entrega 1\.1/i)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /Cámara inactiva/i })).toBeVisible();
 
     const mediaCalls = await page.evaluate(() => window.__SIGNA_MEDIA_CALLS__ ?? 0);
     expect(mediaCalls).toBe(0);
@@ -273,7 +275,7 @@ test.describe('Validación Final Entrega 1.1 – Playwright Chromium + axe-core'
     expect(externalRequests).toEqual([]);
   });
 
-  test('5. Generación de las 10 capturas PNG reales en documentacion/evidencias/entrega_1_1/', async ({
+  test('5. Generación de las 10 capturas PNG reales actualizadas en documentacion/evidencias/refinamiento_visual/', async ({
     page,
   }) => {
     // 1. Página de inicio en escritorio (1440x900)
@@ -294,7 +296,7 @@ test.describe('Validación Final Entrega 1.1 – Playwright Chromium + axe-core'
 
     // 4. Página de reconocimiento en modo claro (1440x900)
     await page.getByRole('button', { name: /Entiendo y continuar/i }).click();
-    await expect(page.getByText(/Cámara inactiva en Entrega 1\.1/i)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /Cámara inactiva/i })).toBeVisible();
     await page.screenshot({ path: `${EVIDENCE_DIR}/04_reconocimiento_claro.png`, fullPage: true });
 
     // 5. Reconocimiento en modo oscuro (1440x900) + verificar persistencia al recargar
@@ -307,35 +309,32 @@ test.describe('Validación Final Entrega 1.1 – Playwright Chromium + axe-core'
     await expect(page.locator('html')).toHaveClass(/dark/);
     await page.screenshot({ path: `${EVIDENCE_DIR}/05_reconocimiento_oscuro.png`, fullPage: true });
 
-    // Volver a modo claro para las capturas 6-10
+    // 6. Inicio en modo oscuro (1440x900)
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.screenshot({ path: `${EVIDENCE_DIR}/06_inicio_oscuro.png`, fullPage: true });
+
+    // Volver a modo claro para las capturas 7-10
     await page
       .getByRole('button', { name: /Cambiar a modo claro/i })
       .first()
       .click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
 
-    // 6. Biblioteca de señas
+    // 7. Biblioteca de señas
     await page.goto('/biblioteca');
-    await page.screenshot({ path: `${EVIDENCE_DIR}/06_biblioteca_senas.png`, fullPage: true });
+    await page.screenshot({ path: `${EVIDENCE_DIR}/07_biblioteca_senas.png`, fullPage: true });
 
-    // 7. Modo aprendizaje
+    // 8. Modo aprendizaje
     await page.goto('/aprender');
-    await page.screenshot({ path: `${EVIDENCE_DIR}/07_modo_aprendizaje.png`, fullPage: true });
+    await page.screenshot({ path: `${EVIDENCE_DIR}/08_modo_aprendizaje.png`, fullPage: true });
 
-    // 8. Inicio de sesión
+    // 9. Inicio de sesión
     await page.goto('/login');
-    await page.screenshot({ path: `${EVIDENCE_DIR}/08_inicio_sesion.png`, fullPage: true });
+    await page.screenshot({ path: `${EVIDENCE_DIR}/09_inicio_sesion.png`, fullPage: true });
 
-    // 9. Registro
-    await page.goto('/registro');
-    await page.screenshot({ path: `${EVIDENCE_DIR}/09_registro.png`, fullPage: true });
-
-    // 10. Estado de ruta protegida bloqueada (/admin)
-    await page.goto('/admin');
-    await expect(page.getByText(/Ruta protegida bloqueada/i)).toBeVisible();
-    await page.screenshot({
-      path: `${EVIDENCE_DIR}/10_ruta_protegida_bloqueada.png`,
-      fullPage: true,
-    });
+    // 10. Acerca de (detalles técnicos y Compuerta 3.1)
+    await page.goto('/acerca-de');
+    await page.screenshot({ path: `${EVIDENCE_DIR}/10_acerca_de_tecnico.png`, fullPage: true });
   });
 });

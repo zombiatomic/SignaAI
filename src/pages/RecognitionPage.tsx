@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cpu, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Cpu, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert, Badge, Button, EmptyState } from '@/components/ui';
 import { PUBLIC_ROUTES } from '@/config/routes';
@@ -17,7 +17,7 @@ const INITIAL_RECOGNITION_STATE: RecognitionDisplayState = {
   confidencePercent: null,
   confidenceLevel: 'none',
   helperText:
-    'No existe un modelo entrenado ni cámara activa en la Entrega 1.1. No se muestran predicciones simuladas.',
+    'El motor de reconocimiento estará disponible próximamente. No se simulan resultados.',
 };
 
 export function RecognitionPage() {
@@ -25,7 +25,6 @@ export function RecognitionPage() {
     usePrivacyNotice();
   const [infoNotice, setInfoNotice] = useState<string | null>(null);
 
-  // Muestra el aviso de privacidad antes de acceder a las funcionalidades de reconocimiento
   useEffect(() => {
     if (decision === 'pending') {
       openModal();
@@ -33,16 +32,20 @@ export function RecognitionPage() {
   }, [decision, openModal]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <PageHeader
-        title="Reconocimiento de señas estáticas (LSEC)"
-        description="Interfaz principal del módulo de reconocimiento local. En la Entrega 1.1 los controles de cámara, inferencia ONNX y voz están deshabilitados por diseño mientras se preparan las Fases 2 a 5."
+        title="Reconocimiento de señas"
+        description="Espacio de reconocimiento local para señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) y construcción de mensajes."
         badge={
           <>
             <Badge variant="primary" icon={<Cpu className="h-3.5 w-3.5" />}>
-              Diseño local-first (sin envío de video)
+              Procesamiento local en tu dispositivo
             </Badge>
-            <Badge variant="warning">Entrega 1.1 – Solo interfaz visual</Badge>
+            {decision === 'accepted_draft' && (
+              <Badge variant="success" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
+                Aviso revisado · Cámara apagada
+              </Badge>
+            )}
           </>
         }
         actions={
@@ -52,13 +55,13 @@ export function RecognitionPage() {
             onClick={openModal}
             leftIcon={<ShieldCheck className="h-4 w-4" />}
           >
-            Revisar aviso de privacidad
+            Aviso de privacidad
           </Button>
         }
       />
 
       {infoNotice && (
-        <Alert variant="info" title="Información de integración planificada">
+        <Alert variant="info" title="Estado de disponibilidad">
           {infoNotice}
         </Alert>
       )}
@@ -68,13 +71,13 @@ export function RecognitionPage() {
           icon={<ShieldAlert className="h-6 w-6" />}
           title={
             decision === 'rejected'
-              ? 'Acceso al área de reconocimiento en pausa'
+              ? 'Área de reconocimiento en pausa'
               : 'Aviso de privacidad pendiente de confirmación'
           }
           description={
             decision === 'rejected'
-              ? 'Has decidido no aceptar el borrador del aviso de privacidad en esta sesión. Tu cámara permanece completamente inactiva. Puedes revisar nuevamente el aviso cuando lo desees o continuar explorando otras secciones públicas.'
-              : 'Cerraste el aviso sin registrar aceptación. Para acceder al área visual de reconocimiento debes confirmar la lectura del borrador preliminar. Ningún permiso de cámara ha sido solicitado.'
+              ? 'Has decidido no continuar tras leer el borrador del aviso de privacidad. Tu cámara permanece completamente inactiva y puedes explorar las demás secciones públicas.'
+              : 'Cerraste el aviso sin registrar confirmación. Para ver el espacio de reconocimiento debes confirmar la lectura del borrador preliminar. No se ha solicitado ningún permiso de cámara.'
           }
           action={
             <>
@@ -100,18 +103,13 @@ export function RecognitionPage() {
         />
       ) : (
         <div className="space-y-6">
-          <Alert variant="success" title="Aviso preliminar confirmado (cámara inactiva)">
-            Confirmaste la lectura del borrador del aviso de privacidad en esta sesión (no
-            constituye consentimiento jurídico definitivo). Tal como exige la regla RN02, aceptar el
-            aviso nunca activa la cámara automáticamente.
-          </Alert>
-
+          {/* Prioridad visual: Cámara + Resultado lado a lado */}
           <div className="grid gap-6 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
+            <div className="lg:col-span-7">
               <CameraPlaceholder onPendingActionInfo={setInfoNotice} />
             </div>
 
-            <div className="space-y-6 lg:col-span-5">
+            <div className="lg:col-span-5">
               <RecognitionResult state={INITIAL_RECOGNITION_STATE} />
             </div>
           </div>

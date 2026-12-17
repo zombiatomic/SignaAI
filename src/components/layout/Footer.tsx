@@ -78,27 +78,33 @@ export function Footer() {
 
           <div className="space-y-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--signa-text-primary)]">
-              Estado de desarrollo
+              Estado del proyecto
             </h2>
-            <div className="rounded-[var(--signa-radius-md)] border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5 text-xs text-[var(--signa-text-secondary)] space-y-1.5">
+            <div className="rounded-[var(--signa-radius-md)] border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5 text-xs text-[var(--signa-text-secondary)] space-y-2">
               <p className="inline-flex items-center gap-1.5 font-semibold text-[var(--signa-text-primary)]">
                 <ShieldCheck
                   className="h-4 w-4 text-[var(--signa-primary-text)]"
                   aria-hidden="true"
                 />
-                <span>{APP_CONFIG.currentDelivery}</span>
+                <span>Versión preliminar de interfaz</span>
               </p>
-              <p>
-                Procesamiento de cámara, visión artificial, inferencia ONNX y autenticación aún no
-                se encuentran activos en esta entrega.
+              <p className="leading-relaxed">
+                El reconocimiento con cámara, la voz y el acceso por cuenta estarán disponibles
+                próximamente.
               </p>
+              <Link
+                to={PUBLIC_ROUTES.about}
+                className="inline-block font-semibold text-[var(--signa-primary-text)] underline-offset-4 hover:underline"
+              >
+                Ver detalles técnicos y avance →
+              </Link>
             </div>
           </div>
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-[var(--signa-border)] pt-6 text-xs text-[var(--signa-text-muted)] sm:flex-row sm:items-center sm:justify-between">
-          <p>Signa AI · Ecuador · Enfoque académico e inclusivo para la LSEC.</p>
-          <p>Versión de interfaz: {APP_CONFIG.version}</p>
+          <p>Signa AI · Ecuador · Iniciativa académica e inclusiva para la LSEC.</p>
+          <p>Herramienta de apoyo · No sustituye a intérpretes profesionales.</p>
         </div>
       </div>
     </footer>

@@ -1,6 +1,5 @@
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Card } from '@/components/ui';
-import { Gate31StatusPanel } from '@/features/dataset/Gate31StatusPanel';
 import { PrivacyNoticeContent } from '@/features/privacy/PrivacyNoticeContent';
 
 const FIVE_ACTS = [
@@ -8,31 +7,31 @@ const FIVE_ACTS = [
     number: '1',
     title: 'Aviso de privacidad (Informativo)',
     detail:
-      'Informa de manera clara qué se procesa localmente y qué no se almacena. Aceptarlo nunca activa la cámara ni sustituye un consentimiento de investigación.',
+      'Explica con transparencia qué se procesa localmente y qué no se guarda. Aceptarlo nunca enciende la cámara ni equivale a un consentimiento de investigación.',
   },
   {
     number: '2',
-    title: 'Base jurídica del tratamiento (LOPDP Art. 7)',
+    title: 'Base legal del tratamiento (LOPDP – Ecuador)',
     detail:
-      'Fundamento legal aplicable según cada finalidad (servicio solicitado vs. investigación académica). Su redacción definitiva está sujeta a validación jurídica.',
+      'Fundamento jurídico aplicable según cada finalidad (uso del servicio vs. investigación académica), sujeto a validación legal institucional.',
   },
   {
     number: '3',
-    title: 'Autorización del navegador para cámara',
+    title: 'Permiso de cámara del navegador',
     detail:
-      'Permiso técnico del sistema operativo/navegador solicitado únicamente cuando el usuario pulse manualmente "Activar cámara" a partir de la Entrega 2.1.',
+      'Autorización técnica solicitada por tu navegador únicamente cuando pulses de forma voluntaria el botón para activar la cámara.',
   },
   {
     number: '4',
-    title: 'Consentimiento de participación en investigación',
+    title: 'Consentimiento para participar en investigación',
     detail:
-      'Consentimiento informado independiente dirigido exclusivamente a participantes adultos voluntarios (PAR01, ≥ 18 años) bajo código seudonimizado.',
+      'Consentimiento informado independiente dirigido únicamente a personas adultas voluntarias (≥ 18 años) bajo identificador seudonimizado.',
   },
   {
     number: '5',
     title: 'Consentimiento específico para muestras de entrenamiento',
     detail:
-      'Autorización granular e independiente para capturar y almacenar landmarks numéricos y, solo si el participante lo autoriza por separado, imagen privada de validación.',
+      'Autorización granular e independiente para capturar y almacenar puntos de referencia y, solo si se autoriza por separado, imagen privada de validación.',
   },
 ];
 
@@ -41,11 +40,11 @@ export function PrivacyPage() {
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
         title="Aviso de privacidad y protección de datos"
-        description="Marco preliminar de transparencia y minimización de datos para Ecuador (LOPDP). Borrador sujeto a validación jurídica institucional antes de la Entrega 1.3."
+        description="Información preliminar sobre transparencia y protección de datos en Ecuador (LOPDP). Borrador sujeto a validación jurídica institucional."
         badge={
           <>
             <Badge variant="warning">Borrador pendiente de validación jurídica</Badge>
-            <Badge variant="primary">Jurisdicción: Ecuador (LOPDP)</Badge>
+            <Badge variant="primary">Ecuador · LOPDP</Badge>
           </>
         }
       />
@@ -56,13 +55,13 @@ export function PrivacyPage() {
 
       <Card as="section" aria-labelledby="five-acts-heading" className="space-y-4">
         <h2 id="five-acts-heading" className="text-lg font-bold text-[var(--signa-text-primary)]">
-          Diferenciación obligatoria de autorizaciones (Regla RN05)
+          Diferenciación clara de autorizaciones
         </h2>
         <ol className="space-y-3">
           {FIVE_ACTS.map((act) => (
             <li
               key={act.number}
-              className="flex items-start gap-3 rounded-[var(--signa-radius-md)] border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5"
+              className="flex items-start gap-3 rounded-xl border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5"
             >
               <span
                 aria-hidden="true"
@@ -80,8 +79,6 @@ export function PrivacyPage() {
           ))}
         </ol>
       </Card>
-
-      <Gate31StatusPanel />
     </div>
   );
 }
