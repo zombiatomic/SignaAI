@@ -185,6 +185,22 @@ describe.runIf(HAS_REAL_SUPABASE)(
         .select('*')
         .eq('usuario_id', uid2);
       expect(crossProgress.data ?? []).toHaveLength(0);
+
+      // SQL-04: APR01 tampoco puede leer columnas internas ni invocar RPCs staff_listar_*
+      const aprInternalModelCols = await apr1
+        .from('versiones_modelo')
+        .select('registrado_por, hiperparametros_json, semilla_aleatoria')
+        .limit(1);
+      expect(aprInternalModelCols.error).not.toBeNull();
+
+      const aprInternalCatalogCols = await apr1
+        .from('catalogo_senas')
+        .select('validada_por')
+        .limit(1);
+      expect(aprInternalCatalogCols.error).not.toBeNull();
+
+      const aprStaffRpc = await apr1.rpc('staff_listar_versiones_modelo');
+      expect(aprStaffRpc.error).not.toBeNull();
     });
 
     it('6. Bloquea acceso de cuenta suspendida con sesión emitida y acceso de ESP01/ADM01 a mensajes privados', async () => {
@@ -237,6 +253,23 @@ describe.runIf(HAS_REAL_SUPABASE)(
           motivo: 'Intento de falsificación directa',
         });
         expect(directAuditInsert.error).not.toBeNull();
+
+        // SQL-04: ADM01 activo SÍ puede consultar metadatos de gobernanza vía RPC controlado
+        const staffModels = await adm.rpc('staff_listar_versiones_modelo');
+        expect(staffModels.error).toBeNull();
+      }
+    });
+
+    it('8. Bloquea sustitución de archivos en Storage (upsert/UPDATE y DELETE no autorizado)', async () => {
+      const apr1 = await createSignedInClient('TEST_APR1_EMAIL', 'TEST_APR1_PASSWORD');
+      if (apr1) {
+        const aprUploadModel = await apr1.storage
+          .from('modelos-ia')
+          .upload('v1.0.0/falso.onnx', new Uint8Array([0x08, 0x01]), {
+            contentType: 'application/octet-stream',
+            upsert: true,
+          });
+        expect(aprUploadModel.error).not.toBeNull();
       }
     });
   },

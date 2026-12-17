@@ -36,14 +36,17 @@ export async function fetchActiveModelMetadata(
 }
 
 /**
- * Extrae el umbral de entropía calibrado (`umbral_entropia`) del manifiesto público
- * si está definido y es un número finito no negativo.
+ * Extrae el umbral de entropía calibrado (`umbral_entropia`) desde la fuente
+ * canónica `manifiesto_clases_json`, validando rango numérico [0, 10] coherente
+ * con `chk_modelo_manifiesto_entropia_json` en PostgreSQL.
  */
 export function extractEntropyThreshold(manifest: PublicModelManifest | null): number | null {
   if (!manifest || typeof manifest.umbral_entropia !== 'number') {
     return null;
   }
-  return Number.isFinite(manifest.umbral_entropia) && manifest.umbral_entropia >= 0
+  return Number.isFinite(manifest.umbral_entropia) &&
+    manifest.umbral_entropia >= 0 &&
+    manifest.umbral_entropia <= 10
     ? manifest.umbral_entropia
     : null;
 }

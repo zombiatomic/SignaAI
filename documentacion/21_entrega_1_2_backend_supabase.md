@@ -106,8 +106,21 @@ Distribución exacta conforme a [08_modelo_datos.md](08_modelo_datos.md): **10 e
 Al contrastar [08_modelo_datos.md](08_modelo_datos.md) con [10_estrategia_inteligencia_artificial.md](10_estrategia_inteligencia_artificial.md) (actualizado en la auditoría `17_auditoria_fase_0.md`):
 - **Cubiertos con columnas escalares aprobadas:** `umbral_confianza`, `umbral_margen`, `esquema_caracteristicas_version` (`TEXT` flexible para evolucionar la hipótesis `v1` de 133 vars), `conjunto_evaluado = 'desconocidas_ood'`, `tasa_aceptacion_desconocidas_far`, `tasa_rechazo_validas_frr` y `checksum_sha256`.
 - **Discrepancia identificada (3 atributos sin columna escalar dedicada en `08_modelo_datos.md`):** `umbral_entropia` ($\tau_{entropia}$) en `versiones_modelo`, y `Expected Calibration Error (ECE)` + `Brier Score` en `metricas_experimentales`.
-- **Solución adoptada sin alterar las columnas aprobadas:** se validan con restricciones `CHECK` estrictas en PostgreSQL dentro de `versiones_modelo.hiperparametros_json -> 'umbral_entropia'` (`>= 0`) y `metricas_experimentales.entorno_ejecucion_json -> 'calibracion' -> {'ece', 'brier_score'}` (`0..1`), más tipos estrictos en [database.ts](../src/types/database.ts).
-- **Propuesta aditiva opcional para aprobación antes de Fase 4:** agregar las columnas escalares `versiones_modelo.umbral_entropia NUMERIC(6,4)`, `metricas_experimentales.ece NUMERIC(6,5)` y `metricas_experimentales.brier_score NUMERIC(6,5)` mediante una migración futura (`0008`) previa autorización expresa.
+- **Fuente canónica y validación adoptada sin alterar las columnas aprobadas (SQL-05):**
+  - **`umbral_entropia`:** la fuente canónica en tiempo de inferencia es `versiones_modelo.manifiesto_clases_json -> 'umbral_entropia'` (tipo JSON `number`, rango `[0, 10]`, cubriendo entropía de Shannon en *nats*, *bits* o entropía normalizada para $K \le 30$ clases, validado por `chk_modelo_manifiesto_entropia_json` y [modelMetadataService.ts](../src/services/supabase/modelMetadataService.ts)). Si `hiperparametros_json` también registra `umbral_entropia`, `chk_modelo_umbral_entropia_coherente` exige presencia en `manifiesto_clases_json` e **igualdad numérica exacta** entre ambos.
+  - **`ECE` y `Brier Score`:** almacenados en `metricas_experimentales.entorno_ejecucion_json -> 'calibracion' -> {'ece', 'brier_score'}` validados en rango `[0, 1]` (`chk_metricas_calibracion_ece_brier`). Definición adoptada: `ECE` (Expected Calibration Error en $[0, 1]$, menor es mejor) y `Brier Score` multiclase normalizado en $[0, 1]$ (dividido por $K$ o sobre vector de probabilidades calibradas).
+- **Propuesta aditiva opcional (migración `0008`, NO ejecutada todavía):** evaluar antes de la Fase 4 si conviene promover `umbral_entropia`, `ece` y `brier_score` a columnas escalares dedicadas.
+
+### Correcciones preventivas de seguridad aplicadas antes de migración remota (`SQL-01` a `SQL-06`)
+
+| ID | Corrección aplicada |
+|---|---|
+| **SQL-01** | `fn_guard_perfiles_usuarios` dejó de consultar `current_user` (siempre `postgres` en `SECURITY DEFINER`); ahora diferencia contexto API (`auth.uid()`, `request.jwt.claim.role` y `request.jwt.claims` para compatibilidad PostgREST v11/v12+) de sesiones directas de bootstrap (`session_user IN ('postgres','supabase_admin','supabase_auth_admin')`) y exige `ADM01` activo + `signa.internal_rpc`. |
+| **SQL-02** | Todas las llamadas a bloqueos transaccionales usan `pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(..., 0))` (64 bits nativo `bigint`), con orden determinista de adquisición (advisory lock antes de `FOR UPDATE`) en cambio de roles, protección del último `ADM01`, particiones `dataset_muestras` y activación/rollback de modelos. |
+| **SQL-03** | Los 6 RPCs guardan y restauran `signa.internal_rpc` (`v_prev_rpc_ctx`) incluso ante excepciones (`EXCEPTION WHEN others`), los triggers revalidan el rol activo (`ESP01`/`ADM01`), y `REVOKE ALL ON ALL FUNCTIONS IN SCHEMA private_signa FROM PUBLIC, anon, authenticated` se ejecuta al final de `0004` cubriendo helpers y triggers. |
+| **SQL-04** | Se restringió `GRANT SELECT` por columna tanto para `anon` como para `authenticated` en `versiones_modelo`, `catalogo_senas` y `recursos_educativos` (bloqueando que `APR01` lea `registrado_por`, `hiperparametros_json`, `semilla_aleatoria`, `validada_por` o `creado_por`), conservando las 3 vistas `security_invoker = true` y añadiendo 3 RPCs de lectura exclusiva para `ESP01`/`ADM01` (`staff_listar_catalogo_senas`, `staff_listar_recursos_educativos`, `staff_listar_versiones_modelo`). |
+| **SQL-05** | Se definió `manifiesto_clases_json -> 'umbral_entropia'` como fuente canónica con `CHECK` de rango `[0, 10]` y restricción de igualdad exacta frente a `hiperparametros_json -> 'umbral_entropia'`, sincronizada con `extractEntropyThreshold`. |
+| **SQL-06** | Se añadió `trg_recursos_educativos_guard` (impide eliminar recursos `publicado = true`, alterar su `ruta_storage` o despublicarlos sin `ADM01`), se bloqueó `DELETE` físico en `versiones_modelo` (`MODELO_NO_ELIMINABLE_RN18`) y se endurecieron `0005` y `0006` para bloquear sustitución `DELETE` + `INSERT` en recursos publicados y modelos `activo_produccion` o `archivado`. |
 
 ---
 
@@ -151,34 +164,64 @@ Todas las migraciones son reproducibles, ordenadas y **no contienen SQL destruct
 
 ---
 
-## 7. Guía Manual Segura para Configurar Supabase Remoto Gratuito (Desarrollo/Pruebas)
+## 7. Guía Segura con Supabase CLI (`npx supabase` v3.7.0, Windows PowerShell, sin Docker)
 
-> **Seguridad:** No compartas contraseñas de base de datos, claves `service_role` ni secretos en el chat ni en Git. No contrates planes de pago (usa el **Free Tier**).
+> **Seguridad:** No compartas contraseñas de base de datos, tokens de acceso ni claves `service_role` por el chat ni en Git. No contrates planes de pago (usa el **Free Tier**). La clave publicable (`VITE_SUPABASE_PUBLISHABLE_KEY`) **nunca** ejecuta migraciones DDL.
 
-1. **Crear proyecto gratuito de desarrollo/pruebas:**
-   - Ingresa a [https://supabase.com/dashboard](https://supabase.com/dashboard) y selecciona **New project**.
-   - Asigna nombre `signa-ai-dev` (plan **Free – \$0/mes**), región cercana a Ecuador (ej. `us-east-1` o `sa-east-1`) y guarda la contraseña de PostgreSQL en un gestor de contraseñas local (nunca en el repositorio).
-2. **Obtener URL y clave pública del cliente:**
-   - En **Project Settings → API Keys**, copia **Project URL** y la **Publishable key** (`sb_publishable_...`) — o la clave pública **anon** compatible si tu proyecto usa el formato clásico.
-   - **Nunca** copies `service_role` ni `sb_secret_...` al frontend.
-3. **Configurar entorno local del frontend:**
-   - Copia [.env.example](../.env.example) como `.env.local` (ignorado por `.gitignore`) y completa únicamente:
-     ```env
-     VITE_SUPABASE_URL=https://TU_PROYECTO_DEV.supabase.co
-     VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_TU_CLAVE_PUBLICA
-     ```
-4. **Aplicar migraciones ordenadas (solo tras tu confirmación en el proyecto `dev`):**
-   - **Opción A (Supabase CLI):** autentica `supabase login`, vincula el proyecto `dev` con `supabase link --project-ref <REF_DEV>` y ejecuta `supabase db push`.
-   - **Opción B (SQL Editor en Dashboard):** ejecuta manualmente en orden estricto los 7 archivos de `supabase/migrations/20261217000100_*.sql` hasta `20261217000700_*.sql`.
-5. **Ejecutar verificaciones reales de seguridad y RLS:**
-   - Ejecuta [supabase/verification/negative_rls_checks.sql](../supabase/verification/negative_rls_checks.sql) en el SQL Editor del proyecto `dev` (opera dentro de `BEGIN ... ROLLBACK;` sin dejar datos residuales).
-   - Configura variables temporales de shell (`TEST_SUPABASE_URL`, `TEST_SUPABASE_PUBLISHABLE_KEY` y cuentas sintéticas de prueba) y ejecuta `npm run test:supabase`.
+### Procedimiento paso a paso verificado con Supabase CLI `3.7.0`
+> **Nota importante de compatibilidad CLI `3.7.0`:** En Supabase CLI `3.x`, comandos como `db push`, `migration list` y `gen types` apuntan a local por defecto y requieren explícitamente la bandera `--remote` (reemplazando `--linked` de CLI `2.x`) para operar sobre el proyecto remoto vinculado.
+
+1. **Verificar versión de Supabase CLI sin instalar Docker:**
+   ```powershell
+   npx --yes supabase --version
+   ```
+   *(Verificado localmente: `3.7.0`).*
+2. **Configurar `.env.local` solo con variables públicas del proyecto `signa-ai-dev`:**
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+   Edita `.env.local` (ignorado por `.gitignore`) y asigna únicamente `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (o `VITE_SUPABASE_ANON_KEY`) del proyecto de pruebas `signa-ai-dev`.
+3. **Autenticar al propietario en el navegador seguro (sin pegar tokens en el chat):**
+   ```powershell
+   npx --yes supabase login
+   ```
+4. **Vincular exclusivamente el proyecto remoto de pruebas `signa-ai-dev`:**
+   ```powershell
+   npx --yes supabase link --project-ref TU_PROJECT_REF_DEV
+   ```
+   *(Ingresar la contraseña de PostgreSQL de `signa-ai-dev` únicamente en el prompt local de la terminal).*
+5. **Consultar el historial remoto de migraciones (solo lectura):**
+   ```powershell
+   npx --yes supabase migration list --remote
+   ```
+6. **Simular la aplicación de migraciones antes de modificar nada (`--dry-run`):**
+   ```powershell
+   npx --yes supabase db push --remote --dry-run
+   ```
+7. **Aplicar las 7 migraciones en orden estricto (ÚNICAMENTE tras autorización expresa):**
+   ```powershell
+   npx --yes supabase db push --remote
+   ```
+8. **Generar y contrastar los tipos TypeScript contra el esquema realmente desplegado:**
+   ```powershell
+   npx --yes supabase gen types typescript --remote --schema public > supabase_types_check.ts
+   ```
+   *(Comparar contra `src/types/database.ts` y eliminar el archivo temporal tras la auditoría).*
+9. **Ejecutar las pruebas reales de seguridad (con identidades sintéticas aisladas y manteniendo Compuerta 3.1 bloqueada):**
+   - Ejecutar [supabase/verification/negative_rls_checks.sql](../supabase/verification/negative_rls_checks.sql) en SQL Editor de `signa-ai-dev` (se revierte automáticamente con `ROLLBACK`).
+   - Configurar variables temporales de sesión en PowerShell (`$env:TEST_SUPABASE_URL`, `$env:TEST_SUPABASE_PUBLISHABLE_KEY` y cuentas sintéticas de prueba) y ejecutar `npm run test:supabase`.
 
 ### Recuperación y respaldos manuales (Free Tier sin backups automáticos)
 - Respaldo lógico periódico del esquema/datos autorizados:
   `pg_dump --schema=public --schema=private_signa --no-owner --no-privileges "<CONEXION_SEGURA>" > respaldo_signa_YYYYMMDD.sql`
 - Ante pausa por 7 días de inactividad del Free Tier, restaurar el proyecto desde el Dashboard de Supabase (retención sin pérdida documentada en [16_riesgos_limitaciones.md](16_riesgos_limitaciones.md)).
 - Nunca ejecutar `DROP TABLE`, `TRUNCATE` ni `supabase db reset` sobre bases de datos remotas existentes.
+
+### Auditoría de dependencias vulnerables (`devDependencies` – Tarea `T1.2-03`)
+Al ejecutar `npm audit --json`: **0 vulnerabilidades en producción** (20 dependencias). Las 3 vulnerabilidades reportadas pertenecen exclusivamente a `devDependencies` bajo `vitest@3.2.7`:
+- **`@vitest/mocker` (`<=4.1.11`, Moderate):** `GHSA-82fw-gwwq-j7x9` (CWE-22, Path Traversal vía redirect mock) y `GHSA-qxg6-89mg-rqv8` (CWE-94/116/306, registro manual no autenticado de mock). Exposición nula en producción (no entra en `dist/`); corregida en `vitest >= 4.1.12`.
+- **`tinypool` (`<=2.1.1`, Critical):** `GHSA-5gmw-xhrv-c9v3` (CWE-1321) y `GHSA-85c8-ppgw-ccpr` (CWE-94/1321, *Prototype Pollution* en opciones de worker/run → RCE si un atacante controla opciones internas del runner). Exposición nula en producción y acotada en desarrollo al ejecutarse solo localmente sobre pruebas propias; corregida en `tinypool >= 2.1.2` (`vitest` *major* `4.x`/`5.1.2`).
+- **Plan de resolución controlada (`T1.2-03`):** prohibido ejecutar `npm audit fix --force`. Se programó como tarea independiente previa a aprobar el avance a la Entrega 1.3 para migrar `vitest` de forma controlada verificando compatibilidad con Vite 6, `jsdom` y `@testing-library/react` y ejecutando la regresión completa.
 
 ---
 
@@ -191,10 +234,10 @@ Todas las migraciones son reproducibles, ordenadas y **no contienen SQL destruct
 | **Formato** | `npm run format:check` | **Aprobada (100%)** | Consistencia Prettier. |
 | **Pruebas unitarias frontend (regresión)** | `npm run test` (5 archivos base) | **Aprobada (24/24)** | Preservación íntegra de vistas, privacidad, tema y bloqueo de 8 rutas protegidas. |
 | **Pruebas unitarias servicios backend (mocks)** | `src/tests/SupabaseServices.test.ts` | **Aprobada (10/10)** | Validación de env, rechazo de `service_role`/secretos, degradación `NOT_CONFIGURED`, rutas Storage, rechazo SVG y magic bytes. *No valida RLS en vivo.* |
-| **Auditoría estática de migraciones SQL** | `tests/supabase/migrations_static.test.ts` | **Aprobada (7/7)** | Presencia de 7 migraciones no destructivas, 21 tablas, `ENABLE RLS`, `search_path = ''`, 4 buckets privados sin SVG y 0 secretos en `src/`. *No demuestra por sí sola ejecución real de PostgreSQL/RLS.* |
+| **Auditoría estática de migraciones SQL** | `tests/supabase/migrations_static.test.ts` | **Aprobada (8/8)** | Presencia de 7 migraciones no destructivas, 21 tablas, `ENABLE RLS`, `search_path = ''`, controles `SQL-01` a `SQL-06`, 4 buckets privados sin SVG y 0 secretos en `src/`. *No demuestra por sí sola ejecución real de PostgreSQL/RLS.* |
 | **Build de producción** | `npm run build` | **Aprobada** (`JS 376.19 kB`, `CSS 42.96 kB`) | Empaquetado limpio sin secretos ni dependencias no autorizadas. |
 | **Regresión navegador real + `axe-core`** | `npm run test:e2e` | **Aprobada (5/5 suites)** | 0 desbordamiento (`360–1440 px`), 0 violaciones `axe-core`, 8/8 rutas protegidas bloqueadas, 0 llamadas a cámara, 0 peticiones externas. |
-| **Integración y seguridad real RLS en Supabase** | `npm run test:supabase` (`tests/supabase/rls_integration.test.ts`) + `negative_rls_checks.sql` | **Pendiente / Omitida (8/8 skipped)** | **Requiere proyecto remoto gratuito Supabase `dev` creado y migraciones aplicadas.** Hasta ejecutar estas pruebas en vivo, **no se declaran validadas las políticas RLS**. |
+| **Integración y seguridad real RLS en Supabase** | `npm run test:supabase` (`tests/supabase/rls_integration.test.ts`) + `negative_rls_checks.sql` | **Pendiente / Omitida (9/9 skipped)** | **Requiere proyecto remoto gratuito Supabase `signa-ai-dev` vinculado y migraciones aplicadas.** Hasta ejecutar estas pruebas en vivo, **no se declaran validadas las políticas RLS**. |
 
 ---
 

@@ -89,9 +89,16 @@ CREATE POLICY storage_rec_edu_insert_esp_admin
       FROM public.catalogo_senas cs
       WHERE cs.id::text = split_part(storage.objects.name, '/', 2)
     )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.recursos_educativos re
+      WHERE re.ruta_storage = storage.objects.name
+        AND re.publicado = true
+    )
   );
 
--- Impide eliminar un objeto mientras siga referenciado por un recurso publicado activo
+-- SQL-06: Impide eliminar cualquier objeto referenciado por recursos_educativos
+-- (publicado o en transición) para evitar sustitución vía DELETE + INSERT.
 CREATE POLICY storage_rec_edu_delete_admin_unreferenced
   ON storage.objects
   FOR DELETE
@@ -103,7 +110,6 @@ CREATE POLICY storage_rec_edu_delete_admin_unreferenced
       SELECT 1
       FROM public.recursos_educativos re
       WHERE re.ruta_storage = storage.objects.name
-        AND re.publicado = true
     )
   );
 
@@ -220,9 +226,19 @@ CREATE POLICY storage_modelos_insert_admin_only
     AND private_signa.has_active_role(ARRAY['ADM01'])
     AND name NOT LIKE '%..%'
     AND name ~ '^v[0-9]+\.[0-9]+\.[0-9]+/[A-Za-z0-9._-]+\.(onnx|json)$'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.versiones_modelo vm
+      WHERE vm.estado IN ('activo_produccion', 'archivado')
+        AND (
+          vm.ruta_onnx_storage = storage.objects.name
+          OR vm.manifiesto_clases_json ->> 'ruta_manifiesto_storage' = storage.objects.name
+        )
+    )
   );
 
--- Impide eliminar un artefacto mientras pertenezca al modelo activo en producción
+-- SQL-06: Impide eliminar artefactos pertenecientes a modelos activos o archivados
+-- elegibles para rollback (bloquea sustitución vía DELETE + INSERT).
 CREATE POLICY storage_modelos_delete_admin_not_active
   ON storage.objects
   FOR DELETE
@@ -233,7 +249,7 @@ CREATE POLICY storage_modelos_delete_admin_not_active
     AND NOT EXISTS (
       SELECT 1
       FROM public.versiones_modelo vm
-      WHERE vm.estado = 'activo_produccion'
+      WHERE vm.estado IN ('activo_produccion', 'archivado')
         AND (
           vm.ruta_onnx_storage = storage.objects.name
           OR vm.manifiesto_clases_json ->> 'ruta_manifiesto_storage' = storage.objects.name

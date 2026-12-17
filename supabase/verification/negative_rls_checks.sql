@@ -40,13 +40,50 @@ BEGIN
     RAISE EXCEPTION 'FALLO: Existen tablas públicas sin RLS habilitado.';
   END IF;
 
-  -- Prueba 14: Verificar que `anon` NO tiene privilegio SELECT sobre columnas internas
+  -- Prueba 14 y SQL-04: Verificar que NI `anon` NI `authenticated` tienen SELECT directo sobre columnas internas
   IF has_column_privilege('anon', 'public.versiones_modelo', 'registrado_por', 'SELECT')
      OR has_column_privilege('anon', 'public.versiones_modelo', 'hiperparametros_json', 'SELECT')
      OR has_column_privilege('anon', 'public.versiones_modelo', 'semilla_aleatoria', 'SELECT')
      OR has_column_privilege('anon', 'public.catalogo_senas', 'validada_por', 'SELECT')
-     OR has_column_privilege('anon', 'public.recursos_educativos', 'creado_por', 'SELECT') THEN
-    RAISE EXCEPTION 'FALLO_P14: El rol anon tiene acceso a columnas internas.';
+     OR has_column_privilege('anon', 'public.recursos_educativos', 'creado_por', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.versiones_modelo', 'registrado_por', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.versiones_modelo', 'hiperparametros_json', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.versiones_modelo', 'semilla_aleatoria', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.catalogo_senas', 'validada_por', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.recursos_educativos', 'creado_por', 'SELECT') THEN
+    RAISE EXCEPTION 'FALLO_P14_SQL04: anon o authenticated tiene SELECT directo sobre columnas internas.';
+  END IF;
+
+  -- Prueba SQL-02: Verificar compatibilidad real de pg_advisory_xact_lock + hashtextextended(bigint)
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('signa:verification_probe', 0)
+  );
+
+  -- Prueba SQL-03: Verificar que private_signa.registrar_auditoria y triggers NO son ejecutables por anon/authenticated
+  IF has_function_privilege(
+       'authenticated',
+       'private_signa.registrar_auditoria(text,text,text,jsonb,text)',
+       'EXECUTE'
+     )
+     OR has_function_privilege(
+       'anon',
+       'private_signa.registrar_auditoria(text,text,text,jsonb,text)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'FALLO_SQL03: private_signa.registrar_auditoria no debe ser ejecutable por anon/authenticated.';
+  END IF;
+
+  -- Prueba SQL-05: Verificar restricciones canónicas de umbral_entropia en versiones_modelo
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'chk_modelo_manifiesto_entropia_json'
+  ) OR NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'chk_modelo_umbral_entropia_coherente'
+  ) THEN
+    RAISE EXCEPTION 'FALLO_SQL05: Faltan restricciones canónicas de coherencia de umbral_entropia.';
   END IF;
 
   -- Prueba 13: Verificar que `anon` NO tiene acceso a tablas privadas de investigación
@@ -117,12 +154,13 @@ BEGIN
     RAISE EXCEPTION 'FALLO_P05: Falta clave foránea compuesta fk_muestras_sesion_participante.';
   END IF;
 
-  -- Prueba 6/8/9/12 (triggers): Verificar presencia de triggers obligatorios de integridad
+  -- Prueba 6/8/9/12/SQL-06 (triggers): Verificar presencia de triggers obligatorios de integridad
   IF (
     SELECT count(*)
     FROM pg_trigger
     WHERE tgname IN (
       'trg_perfiles_guard_privilegios',
+      'trg_recursos_educativos_guard',
       'trg_participantes_gate31_y_autor',
       'trg_sesiones_captura_guard',
       'trg_muestras_entrenamiento_guard',
@@ -132,9 +170,18 @@ BEGIN
       'trg_auditoria_append_only'
     )
       AND NOT tgisinternal
-  ) <> 8 THEN
+  ) <> 9 THEN
     RAISE EXCEPTION 'FALLO_TRIGGERS: Faltan triggers de protección de integridad o seguridad.';
   END IF;
+
+  -- Prueba SQL-01 (suplantación de contexto interno): simular sesión JWT con signa.internal_rpc falsificado
+  PERFORM pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+  PERFORM pg_catalog.set_config('signa.internal_rpc', 'admin_rol', true);
+  IF private_signa.has_active_role(ARRAY['ADM01']) THEN
+    RAISE EXCEPTION 'FALLO_SQL01: Una sesión sin ADM01 activo no debe superar has_active_role.';
+  END IF;
+  PERFORM pg_catalog.set_config('signa.internal_rpc', '', true);
+  PERFORM pg_catalog.set_config('request.jwt.claim.role', '', true);
 
   -- Prueba 7 en vivo: intentar insertar participante con Compuerta 3.1 activa debe fallar
   BEGIN

@@ -214,18 +214,8 @@ BEGIN
 END;
 $$;
 
--- Permisos acotados sobre funciones de private_signa:
--- Solo los helpers de lectura usados por políticas RLS reciben EXECUTE para anon/authenticated.
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA private_signa FROM PUBLIC;
-GRANT USAGE ON SCHEMA private_signa TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION private_signa.is_gate31_capture_enabled() TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION private_signa.current_active_role() TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION private_signa.is_active_user() TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION private_signa.has_active_role(TEXT[]) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION private_signa.own_profile_unchanged(SMALLINT, TEXT, TEXT) TO authenticated;
-GRANT EXECUTE ON FUNCTION private_signa.usuario_tiene_rol_activo(UUID, TEXT[]) TO authenticated;
-GRANT EXECUTE ON FUNCTION private_signa.participante_tiene_consentimiento_activo(UUID, TEXT) TO authenticated;
--- `private_signa.registrar_auditoria` permanece estrictamente revocada para anon y authenticated.
+-- Nota: los permisos acotados de todas las funciones de `private_signa` se aplican
+-- al final de esta migración tras crear también las funciones trigger.
 
 -- -----------------------------------------------------------------------------
 -- 2. FUNCIONES TRIGGER DE INTEGRIDAD, SEGURIDAD Y PREVENCIÓN DE FUGA
@@ -290,7 +280,11 @@ BEGIN
 END;
 $$;
 
--- Guardia de perfiles: impide auto-escalamiento y protege el último ADM01 sin condición de carrera.
+-- Guardia de perfiles (SQL-01, SQL-02, SQL-03):
+--   - NO utiliza current_user (que siempre sería el propietario en SECURITY DEFINER).
+--   - Diferencia sesiones API (JWT/PostgREST) de operaciones de bootstrap administrativo directo.
+--   - Exige rol ADM01 activo + contexto interno controlado (nunca solo variable de sesión).
+--   - Protege el último ADM01 activo con bloqueo transaccional de 64 bits (hashtextextended).
 CREATE OR REPLACE FUNCTION private_signa.fn_guard_perfiles_usuarios()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -300,11 +294,22 @@ AS $$
 DECLARE
   v_adm_rol_id SMALLINT;
   v_active_admins INTEGER;
-  v_is_privileged_rpc BOOLEAN;
+  v_jwt_role TEXT;
+  v_jwt_claims TEXT;
+  v_is_api_context BOOLEAN;
+  v_is_trusted_bootstrap BOOLEAN;
+  v_is_authorized_admin_rpc BOOLEAN;
 BEGIN
-  v_is_privileged_rpc :=
-    current_user IN ('postgres', 'supabase_admin', 'supabase_auth_admin')
-    OR current_setting('signa.internal_rpc', true) IN ('admin_rol', 'admin_estado');
+  v_jwt_role := pg_catalog.nullif(pg_catalog.current_setting('request.jwt.claim.role', true), '');
+  v_jwt_claims := pg_catalog.nullif(pg_catalog.current_setting('request.jwt.claims', true), '');
+  v_is_api_context := (auth.uid() IS NOT NULL) OR (v_jwt_role IS NOT NULL) OR (v_jwt_claims IS NOT NULL);
+  v_is_trusted_bootstrap :=
+    (NOT v_is_api_context)
+    AND session_user IN ('postgres', 'supabase_admin', 'supabase_auth_admin');
+
+  v_is_authorized_admin_rpc :=
+    private_signa.has_active_role(ARRAY['ADM01'])
+    AND pg_catalog.current_setting('signa.internal_rpc', true) IN ('admin_rol', 'admin_estado');
 
   IF TG_OP = 'UPDATE' THEN
     IF (
@@ -312,8 +317,8 @@ BEGIN
       OR NEW.estado_cuenta IS DISTINCT FROM OLD.estado_cuenta
       OR NEW.referencia_acreditacion_esp IS DISTINCT FROM OLD.referencia_acreditacion_esp
       OR NEW.creado_en IS DISTINCT FROM OLD.creado_en
-    ) AND NOT v_is_privileged_rpc THEN
-      RAISE EXCEPTION 'ESCALAMIENTO_PROHIBIDO_RN10: Los atributos privilegiados solo pueden modificarse mediante procedimiento administrativo controlado.'
+    ) AND NOT (v_is_trusted_bootstrap OR v_is_authorized_admin_rpc) THEN
+      RAISE EXCEPTION 'ESCALAMIENTO_PROHIBIDO_RN10: Los atributos privilegiados solo pueden modificarse mediante procedimiento administrativo controlado por un ADM01 activo.'
         USING ERRCODE = '42501';
     END IF;
 
@@ -325,8 +330,10 @@ BEGIN
        AND OLD.rol_id = v_adm_rol_id
        AND OLD.estado_cuenta = 'activo'
        AND (NEW.rol_id <> v_adm_rol_id OR NEW.estado_cuenta <> 'activo') THEN
-      -- Bloqueo transaccional para eliminar condiciones de carrera concurrentes
-      PERFORM pg_advisory_xact_lock(hashtext('signa_admin_role_guard'));
+      -- Bloqueo transaccional determinista de 64 bits para eliminar condiciones de carrera
+      PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended('signa:admin_role_guard', 0)
+      );
 
       SELECT count(*)
       INTO v_active_admins
@@ -361,6 +368,39 @@ BEGIN
     IF NOT private_signa.usuario_tiene_rol_activo(NEW.validada_por, ARRAY['ESP01']) THEN
       RAISE EXCEPTION 'VALIDADOR_NO_ESPECIALISTA_RN09: validada_por debe corresponder a un especialista ESP01 activo.'
         USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Guardia de recursos_educativos (SQL-06): impide eludir la protección de archivos
+-- publicados mediante eliminación de metadatos o alteración de ruta_storage.
+CREATE OR REPLACE FUNCTION private_signa.fn_guard_recursos_educativos()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.publicado = true THEN
+      RAISE EXCEPTION 'RECURSO_PUBLICADO_NO_DELETE: No se puede eliminar un recurso educativo mientras permanezca publicado.'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND OLD.publicado = true THEN
+    IF NEW.ruta_storage IS DISTINCT FROM OLD.ruta_storage THEN
+      RAISE EXCEPTION 'RECURSO_PUBLICADO_RUTA_INMUTABLE: No se permite sustituir ruta_storage en un recurso ya publicado; crea una nueva versión de recurso.'
+        USING ERRCODE = '42501';
+    END IF;
+
+    IF NEW.publicado = false AND NOT private_signa.has_active_role(ARRAY['ADM01']) THEN
+      RAISE EXCEPTION 'DESPUBLICACION_SOLO_ADMIN: Solo un ADM01 activo puede despublicar un recurso educativo publicado.'
+        USING ERRCODE = '42501';
     END IF;
   END IF;
 
@@ -541,10 +581,13 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- TG_OP = 'UPDATE'
+  -- TG_OP = 'UPDATE' (SQL-03: el contexto interno nunca basta por sí solo; revalida rol activo)
   IF NEW.estado_validacion IS DISTINCT FROM OLD.estado_validacion THEN
-    IF v_rpc_ctx NOT IN ('validar_muestra', 'revocar_participante') THEN
-      RAISE EXCEPTION 'VALIDACION_NO_CONTROLADA_RN09: El estado de validación solo puede cambiar mediante el procedimiento controlado de especialista o revocación.'
+    IF NOT (
+      (v_rpc_ctx = 'validar_muestra' AND private_signa.has_active_role(ARRAY['ESP01']))
+      OR (v_rpc_ctx = 'revocar_participante' AND private_signa.has_active_role(ARRAY['ADM01']))
+    ) THEN
+      RAISE EXCEPTION 'VALIDACION_NO_CONTROLADA_RN09: El estado de validación solo puede cambiar mediante el procedimiento controlado con rol activo autorizado.'
         USING ERRCODE = '42501';
     END IF;
   END IF;
@@ -558,7 +601,9 @@ BEGIN
   ) INTO v_in_frozen_dataset;
 
   IF v_in_frozen_dataset AND NOT (
-    NEW.estado_validacion = 'revocada_eliminada' AND v_rpc_ctx = 'revocar_participante'
+    NEW.estado_validacion = 'revocada_eliminada'
+    AND v_rpc_ctx = 'revocar_participante'
+    AND private_signa.has_active_role(ARRAY['ADM01'])
   ) THEN
     RAISE EXCEPTION 'MUESTRA_EN_DATASET_CONGELADO: No se puede modificar el contenido ni metadatos científicos de una muestra referenciada por un dataset congelado.'
       USING ERRCODE = 'P0001';
@@ -738,9 +783,12 @@ BEGIN
 
   NEW.grupo_participante := v_grupo_canonico;
 
-  -- Serialización transaccional por (version_dataset_id, grupo_participante) para evitar condiciones de carrera
-  PERFORM pg_advisory_xact_lock(
-    hashtext('dataset_muestras:' || NEW.version_dataset_id::text || ':' || v_grupo_canonico)
+  -- Serialización transaccional de 64 bits por (version_dataset_id, grupo_participante) (SQL-02)
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      'signa:dataset_muestras:' || NEW.version_dataset_id::text || ':' || v_grupo_canonico,
+      0
+    )
   );
 
   IF EXISTS (
@@ -759,7 +807,8 @@ BEGIN
 END;
 $$;
 
--- Guardia de versiones_modelo: controla dataset congelado, estado inicial y bloquea alteración de artefactos publicados.
+-- Guardia de versiones_modelo (SQL-03 y SQL-06): controla dataset congelado, estado inicial,
+-- revalida ADM01 activo en promociones/rollbacks e impide borrado o alteración de modelos publicados/archivados.
 CREATE OR REPLACE FUNCTION private_signa.fn_guard_versiones_modelo()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -770,7 +819,12 @@ DECLARE
   v_dataset_estado TEXT;
   v_rpc_ctx TEXT;
 BEGIN
-  v_rpc_ctx := current_setting('signa.internal_rpc', true);
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'MODELO_NO_ELIMINABLE_RN18: Los registros de versiones_modelo no pueden eliminarse físicamente (usa estado obsoleto tras retiro controlado).'
+      USING ERRCODE = '42501';
+  END IF;
+
+  v_rpc_ctx := pg_catalog.current_setting('signa.internal_rpc', true);
 
   IF TG_OP = 'INSERT' THEN
     IF NOT private_signa.usuario_tiene_rol_activo(NEW.registrado_por, ARRAY['ADM01']) THEN
@@ -795,10 +849,16 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- TG_OP = 'UPDATE'
-  IF NEW.estado = 'activo_produccion' AND v_rpc_ctx NOT IN ('activar_modelo', 'rollback_modelo') THEN
-    RAISE EXCEPTION 'ACTIVACION_NO_CONTROLADA_RN18: La promoción o rollback de modelos debe ejecutarse mediante RPC transaccional administrativo.'
-      USING ERRCODE = '42501';
+  -- TG_OP = 'UPDATE' (SQL-03: contexto interno + verificación de rol ADM01 activo)
+  IF (NEW.estado = 'activo_produccion' OR OLD.estado = 'activo_produccion')
+     AND NEW.estado IS DISTINCT FROM OLD.estado THEN
+    IF NOT (
+      v_rpc_ctx IN ('activar_modelo', 'rollback_modelo')
+      AND private_signa.has_active_role(ARRAY['ADM01'])
+    ) THEN
+      RAISE EXCEPTION 'ACTIVACION_NO_CONTROLADA_RN18: La promoción, desactivación o rollback de modelos debe ejecutarse mediante RPC transaccional por un ADM01 activo.'
+        USING ERRCODE = '42501';
+    END IF;
   END IF;
 
   IF OLD.estado IN ('activo_produccion', 'archivado') THEN
@@ -856,6 +916,11 @@ CREATE TRIGGER trg_catalogo_validar_especialista
   BEFORE INSERT OR UPDATE ON public.catalogo_senas
   FOR EACH ROW EXECUTE FUNCTION private_signa.fn_guard_catalogo_senas();
 
+DROP TRIGGER IF EXISTS trg_recursos_educativos_guard ON public.recursos_educativos;
+CREATE TRIGGER trg_recursos_educativos_guard
+  BEFORE UPDATE OR DELETE ON public.recursos_educativos
+  FOR EACH ROW EXECUTE FUNCTION private_signa.fn_guard_recursos_educativos();
+
 DROP TRIGGER IF EXISTS trg_ejercicios_validar_sena_y_autor ON public.ejercicios_aprendizaje;
 CREATE TRIGGER trg_ejercicios_validar_sena_y_autor
   BEFORE INSERT OR UPDATE ON public.ejercicios_aprendizaje
@@ -898,7 +963,7 @@ CREATE TRIGGER trg_dataset_muestras_guard
 
 DROP TRIGGER IF EXISTS trg_versiones_modelo_guard ON public.versiones_modelo;
 CREATE TRIGGER trg_versiones_modelo_guard
-  BEFORE INSERT OR UPDATE ON public.versiones_modelo
+  BEFORE INSERT OR UPDATE OR DELETE ON public.versiones_modelo
   FOR EACH ROW EXECUTE FUNCTION private_signa.fn_guard_versiones_modelo();
 
 DROP TRIGGER IF EXISTS trg_auditoria_append_only ON public.auditoria_administrativa;
@@ -925,6 +990,7 @@ AS $$
 DECLARE
   v_nuevo_rol_id SMALLINT;
   v_rol_anterior TEXT;
+  v_prev_rpc_ctx TEXT;
 BEGIN
   IF NOT private_signa.has_active_role(ARRAY['ADM01']) THEN
     RAISE EXCEPTION 'ACCESO_DENEGADO: Solo un ADM01 activo puede modificar roles.'
@@ -940,6 +1006,11 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  -- Orden determinista de bloqueos (SQL-02): advisory lock antes de FOR UPDATE
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('signa:admin_role_guard', 0)
+  );
+
   SELECT r.codigo INTO v_rol_anterior
   FROM public.perfiles_usuarios p
   INNER JOIN public.roles r ON r.id = p.rol_id
@@ -951,16 +1022,25 @@ BEGIN
       USING ERRCODE = 'P0002';
   END IF;
 
-  PERFORM set_config('signa.internal_rpc', 'admin_rol', true);
+  v_prev_rpc_ctx := COALESCE(pg_catalog.current_setting('signa.internal_rpc', true), '');
+  PERFORM pg_catalog.set_config('signa.internal_rpc', 'admin_rol', true);
 
-  UPDATE public.perfiles_usuarios
-  SET
-    rol_id = v_nuevo_rol_id,
-    referencia_acreditacion_esp = CASE
-      WHEN p_nuevo_rol_codigo = 'ESP01' THEN COALESCE(p_referencia_acreditacion_esp, referencia_acreditacion_esp)
-      ELSE NULL
-    END
-  WHERE id = p_usuario_id;
+  BEGIN
+    UPDATE public.perfiles_usuarios
+    SET
+      rol_id = v_nuevo_rol_id,
+      referencia_acreditacion_esp = CASE
+        WHEN p_nuevo_rol_codigo = 'ESP01' THEN COALESCE(p_referencia_acreditacion_esp, referencia_acreditacion_esp)
+        ELSE NULL
+      END
+    WHERE id = p_usuario_id;
+  EXCEPTION
+    WHEN others THEN
+      PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
+      RAISE;
+  END;
+
+  PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
 
   PERFORM private_signa.registrar_auditoria(
     'cambio_rol',
@@ -988,6 +1068,7 @@ SET search_path = ''
 AS $$
 DECLARE
   v_estado_anterior TEXT;
+  v_prev_rpc_ctx TEXT;
 BEGIN
   IF NOT private_signa.has_active_role(ARRAY['ADM01']) THEN
     RAISE EXCEPTION 'ACCESO_DENEGADO: Solo un ADM01 activo puede cambiar el estado de una cuenta.'
@@ -999,6 +1080,11 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  -- Orden determinista de bloqueos (SQL-02): advisory lock antes de FOR UPDATE
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('signa:admin_role_guard', 0)
+  );
+
   SELECT estado_cuenta INTO v_estado_anterior
   FROM public.perfiles_usuarios
   WHERE id = p_usuario_id
@@ -1009,25 +1095,34 @@ BEGIN
       USING ERRCODE = 'P0002';
   END IF;
 
-  PERFORM set_config('signa.internal_rpc', 'admin_estado', true);
+  v_prev_rpc_ctx := COALESCE(pg_catalog.current_setting('signa.internal_rpc', true), '');
+  PERFORM pg_catalog.set_config('signa.internal_rpc', 'admin_estado', true);
 
-  IF p_nuevo_estado = 'eliminado' THEN
-    DELETE FROM public.historial_mensajes WHERE usuario_id = p_usuario_id;
-    DELETE FROM public.resultados_ejercicios WHERE usuario_id = p_usuario_id;
-    DELETE FROM public.progreso_aprendizaje WHERE usuario_id = p_usuario_id;
+  BEGIN
+    IF p_nuevo_estado = 'eliminado' THEN
+      DELETE FROM public.historial_mensajes WHERE usuario_id = p_usuario_id;
+      DELETE FROM public.resultados_ejercicios WHERE usuario_id = p_usuario_id;
+      DELETE FROM public.progreso_aprendizaje WHERE usuario_id = p_usuario_id;
 
-    UPDATE public.perfiles_usuarios
-    SET
-      estado_cuenta = 'eliminado',
-      nombre_visible = 'Cuenta eliminada',
-      referencia_acreditacion_esp = NULL,
-      preferencias_accesibilidad = '{}'::jsonb
-    WHERE id = p_usuario_id;
-  ELSE
-    UPDATE public.perfiles_usuarios
-    SET estado_cuenta = p_nuevo_estado
-    WHERE id = p_usuario_id;
-  END IF;
+      UPDATE public.perfiles_usuarios
+      SET
+        estado_cuenta = 'eliminado',
+        nombre_visible = 'Cuenta eliminada',
+        referencia_acreditacion_esp = NULL,
+        preferencias_accesibilidad = '{}'::jsonb
+      WHERE id = p_usuario_id;
+    ELSE
+      UPDATE public.perfiles_usuarios
+      SET estado_cuenta = p_nuevo_estado
+      WHERE id = p_usuario_id;
+    END IF;
+  EXCEPTION
+    WHEN others THEN
+      PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
+      RAISE;
+  END;
+
+  PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
 
   PERFORM private_signa.registrar_auditoria(
     'suspender_cuenta',
@@ -1060,6 +1155,7 @@ DECLARE
   v_muestra RECORD;
   v_nuevo_estado TEXT;
   v_validacion_id UUID;
+  v_prev_rpc_ctx TEXT;
 BEGIN
   v_especialista_id := auth.uid();
   IF v_especialista_id IS NULL OR NOT private_signa.has_active_role(ARRAY['ESP01']) THEN
@@ -1113,13 +1209,22 @@ BEGIN
   )
   RETURNING id INTO v_validacion_id;
 
-  PERFORM set_config('signa.internal_rpc', 'validar_muestra', true);
+  v_prev_rpc_ctx := COALESCE(pg_catalog.current_setting('signa.internal_rpc', true), '');
+  PERFORM pg_catalog.set_config('signa.internal_rpc', 'validar_muestra', true);
 
-  UPDATE public.muestras_entrenamiento
-  SET
-    sena_id = p_sena_asignada_id,
-    estado_validacion = v_nuevo_estado
-  WHERE id = p_muestra_id;
+  BEGIN
+    UPDATE public.muestras_entrenamiento
+    SET
+      sena_id = p_sena_asignada_id,
+      estado_validacion = v_nuevo_estado
+    WHERE id = p_muestra_id;
+  EXCEPTION
+    WHEN others THEN
+      PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
+      RAISE;
+  END;
+
+  PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
 
   RETURN v_validacion_id;
 END;
@@ -1219,14 +1324,17 @@ DECLARE
   v_dataset_estado TEXT;
   v_tiene_metricas BOOLEAN;
   v_modelo_previo_id UUID;
+  v_prev_rpc_ctx TEXT;
 BEGIN
   IF NOT private_signa.has_active_role(ARRAY['ADM01']) THEN
     RAISE EXCEPTION 'ACCESO_DENEGADO_RN18: Solo un ADM01 activo puede activar modelos.'
       USING ERRCODE = '42501';
   END IF;
 
-  -- Serializa activaciones/rollbacks concurrentes
-  PERFORM pg_advisory_xact_lock(hashtext('signa_modelo_activo_guard'));
+  -- Serializa activaciones/rollbacks concurrentes con llave de 64 bits (SQL-02)
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('signa:modelo_activo_guard', 0)
+  );
 
   SELECT id, version_semver, version_dataset_id, estado, checksum_sha256
   INTO v_modelo
@@ -1264,24 +1372,33 @@ BEGIN
       USING ERRCODE = 'P0001';
   END IF;
 
-  PERFORM set_config('signa.internal_rpc', 'activar_modelo', true);
+  v_prev_rpc_ctx := COALESCE(pg_catalog.current_setting('signa.internal_rpc', true), '');
+  PERFORM pg_catalog.set_config('signa.internal_rpc', 'activar_modelo', true);
 
-  SELECT id INTO v_modelo_previo_id
-  FROM public.versiones_modelo
-  WHERE estado = 'activo_produccion'
-  FOR UPDATE;
+  BEGIN
+    SELECT id INTO v_modelo_previo_id
+    FROM public.versiones_modelo
+    WHERE estado = 'activo_produccion'
+    FOR UPDATE;
 
-  IF v_modelo_previo_id IS NOT NULL THEN
+    IF v_modelo_previo_id IS NOT NULL THEN
+      UPDATE public.versiones_modelo
+      SET estado = 'archivado'
+      WHERE id = v_modelo_previo_id;
+    END IF;
+
     UPDATE public.versiones_modelo
-    SET estado = 'archivado'
-    WHERE id = v_modelo_previo_id;
-  END IF;
+    SET
+      estado = 'activo_produccion',
+      activado_en = now()
+    WHERE id = p_version_modelo_id;
+  EXCEPTION
+    WHEN others THEN
+      PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
+      RAISE;
+  END;
 
-  UPDATE public.versiones_modelo
-  SET
-    estado = 'activo_produccion',
-    activado_en = now()
-  WHERE id = p_version_modelo_id;
+  PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
 
   PERFORM private_signa.registrar_auditoria(
     'activar_modelo',
@@ -1311,13 +1428,16 @@ DECLARE
   v_modelo RECORD;
   v_dataset_estado TEXT;
   v_modelo_previo_id UUID;
+  v_prev_rpc_ctx TEXT;
 BEGIN
   IF NOT private_signa.has_active_role(ARRAY['ADM01']) THEN
     RAISE EXCEPTION 'ACCESO_DENEGADO_RN18: Solo un ADM01 activo puede ejecutar rollback de modelos.'
       USING ERRCODE = '42501';
   END IF;
 
-  PERFORM pg_advisory_xact_lock(hashtext('signa_modelo_activo_guard'));
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('signa:modelo_activo_guard', 0)
+  );
 
   SELECT id, version_semver, version_dataset_id, estado, checksum_sha256
   INTO v_modelo
@@ -1344,24 +1464,33 @@ BEGIN
       USING ERRCODE = 'P0001';
   END IF;
 
-  PERFORM set_config('signa.internal_rpc', 'rollback_modelo', true);
+  v_prev_rpc_ctx := COALESCE(pg_catalog.current_setting('signa.internal_rpc', true), '');
+  PERFORM pg_catalog.set_config('signa.internal_rpc', 'rollback_modelo', true);
 
-  SELECT id INTO v_modelo_previo_id
-  FROM public.versiones_modelo
-  WHERE estado = 'activo_produccion'
-  FOR UPDATE;
+  BEGIN
+    SELECT id INTO v_modelo_previo_id
+    FROM public.versiones_modelo
+    WHERE estado = 'activo_produccion'
+    FOR UPDATE;
 
-  IF v_modelo_previo_id IS NOT NULL THEN
+    IF v_modelo_previo_id IS NOT NULL THEN
+      UPDATE public.versiones_modelo
+      SET estado = 'archivado'
+      WHERE id = v_modelo_previo_id;
+    END IF;
+
     UPDATE public.versiones_modelo
-    SET estado = 'archivado'
-    WHERE id = v_modelo_previo_id;
-  END IF;
+    SET
+      estado = 'activo_produccion',
+      activado_en = now()
+    WHERE id = p_version_modelo_id;
+  EXCEPTION
+    WHEN others THEN
+      PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
+      RAISE;
+  END;
 
-  UPDATE public.versiones_modelo
-  SET
-    estado = 'activo_produccion',
-    activado_en = now()
-  WHERE id = p_version_modelo_id;
+  PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
 
   PERFORM private_signa.registrar_auditoria(
     'rollback_modelo',
@@ -1452,6 +1581,7 @@ AS $$
 DECLARE
   v_codigo_seudonimo TEXT;
   v_purged_count INTEGER;
+  v_prev_rpc_ctx TEXT;
 BEGIN
   IF NOT private_signa.has_active_role(ARRAY['ADM01']) THEN
     RAISE EXCEPTION 'ACCESO_DENEGADO: Solo un ADM01 activo puede ejecutar la purga por revocación de consentimiento.'
@@ -1477,19 +1607,28 @@ BEGIN
   SET estado = 'retirado'
   WHERE id = p_participante_id;
 
-  PERFORM set_config('signa.internal_rpc', 'revocar_participante', true);
+  v_prev_rpc_ctx := COALESCE(pg_catalog.current_setting('signa.internal_rpc', true), '');
+  PERFORM pg_catalog.set_config('signa.internal_rpc', 'revocar_participante', true);
 
-  -- Purga inmediata de landmarks y referencia de media privada; el objeto en Storage
-  -- debe eliminarse también del bucket muestras-privadas en la operación administrativa.
-  UPDATE public.muestras_entrenamiento
-  SET
-    landmarks_json = NULL,
-    ruta_media_privada = NULL,
-    estado_validacion = 'revocada_eliminada'
-  WHERE participante_id = p_participante_id
-    AND estado_validacion <> 'revocada_eliminada';
+  BEGIN
+    -- Purga inmediata de landmarks y referencia de media privada; el objeto en Storage
+    -- debe eliminarse también del bucket muestras-privadas en la operación administrativa.
+    UPDATE public.muestras_entrenamiento
+    SET
+      landmarks_json = NULL,
+      ruta_media_privada = NULL,
+      estado_validacion = 'revocada_eliminada'
+    WHERE participante_id = p_participante_id
+      AND estado_validacion <> 'revocada_eliminada';
 
-  GET DIAGNOSTICS v_purged_count = ROW_COUNT;
+    GET DIAGNOSTICS v_purged_count = ROW_COUNT;
+  EXCEPTION
+    WHEN others THEN
+      PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
+      RAISE;
+  END;
+
+  PERFORM pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true);
 
   -- Marca como retiradas las versiones congeladas que incluían muestras del participante
   -- para impedir reutilización en futuros entrenamientos (RN20).
@@ -1520,6 +1659,73 @@ BEGIN
 END;
 $$;
 
+-- -----------------------------------------------------------------------------
+-- 4. FUNCIONES DE LECTURA DE GOBERNANZA SOLO PARA ESP01 / ADM01 (SQL-04)
+-- -----------------------------------------------------------------------------
+-- Permiten a especialistas y administradores activos consultar columnas internas
+-- (`validada_por`, `creado_por`, `registrado_por`, `hiperparametros_json`,
+-- `semilla_aleatoria`) sin exponerlas jamás a `anon` ni a `APR01`.
+
+CREATE OR REPLACE FUNCTION public.staff_listar_catalogo_senas()
+RETURNS SETOF public.catalogo_senas
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT private_signa.has_active_role(ARRAY['ESP01', 'ADM01']) THEN
+    RAISE EXCEPTION 'ACCESO_DENEGADO_STAFF: Solo ESP01 o ADM01 activos pueden consultar metadatos internos de catalogo_senas.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT *
+  FROM public.catalogo_senas
+  ORDER BY etiqueta_es ASC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.staff_listar_recursos_educativos()
+RETURNS SETOF public.recursos_educativos
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT private_signa.has_active_role(ARRAY['ESP01', 'ADM01']) THEN
+    RAISE EXCEPTION 'ACCESO_DENEGADO_STAFF: Solo ESP01 o ADM01 activos pueden consultar metadatos internos de recursos_educativos.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT *
+  FROM public.recursos_educativos
+  ORDER BY sena_id ASC, orden ASC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.staff_listar_versiones_modelo()
+RETURNS SETOF public.versiones_modelo
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT private_signa.has_active_role(ARRAY['ESP01', 'ADM01']) THEN
+    RAISE EXCEPTION 'ACCESO_DENEGADO_STAFF: Solo ESP01 o ADM01 activos pueden consultar metadatos internos de versiones_modelo.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT *
+  FROM public.versiones_modelo
+  ORDER BY creado_en DESC;
+END;
+$$;
+
 -- Restricción explícita de permisos EXECUTE sobre RPCs públicos controlados
 REVOKE ALL ON FUNCTION public.admin_actualizar_rol_usuario(UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_cambiar_estado_cuenta(UUID, TEXT, TEXT) FROM PUBLIC, anon;
@@ -1529,6 +1735,9 @@ REVOKE ALL ON FUNCTION public.admin_activar_modelo(UUID, TEXT) FROM PUBLIC, anon
 REVOKE ALL ON FUNCTION public.admin_rollback_modelo(UUID, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_atender_solicitud_arco(UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_revocar_participante_muestras(UUID, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.staff_listar_catalogo_senas() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.staff_listar_recursos_educativos() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.staff_listar_versiones_modelo() FROM PUBLIC, anon;
 
 GRANT EXECUTE ON FUNCTION public.admin_actualizar_rol_usuario(UUID, TEXT, TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_cambiar_estado_cuenta(UUID, TEXT, TEXT) TO authenticated;
@@ -1538,3 +1747,18 @@ GRANT EXECUTE ON FUNCTION public.admin_activar_modelo(UUID, TEXT) TO authenticat
 GRANT EXECUTE ON FUNCTION public.admin_rollback_modelo(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_atender_solicitud_arco(UUID, TEXT, TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_revocar_participante_muestras(UUID, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.staff_listar_catalogo_senas() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.staff_listar_recursos_educativos() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.staff_listar_versiones_modelo() TO authenticated;
+
+-- Revocación integral en esquema privado `private_signa` (cubre helpers y todos los triggers)
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA private_signa FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA private_signa TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION private_signa.is_gate31_capture_enabled() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION private_signa.current_active_role() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION private_signa.is_active_user() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION private_signa.has_active_role(TEXT[]) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION private_signa.own_profile_unchanged(SMALLINT, TEXT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION private_signa.usuario_tiene_rol_activo(UUID, TEXT[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION private_signa.participante_tiene_consentimiento_activo(UUID, TEXT) TO authenticated;
+-- `private_signa.registrar_auditoria` y todas las `fn_guard_*` quedan revocadas para PUBLIC, anon y authenticated.

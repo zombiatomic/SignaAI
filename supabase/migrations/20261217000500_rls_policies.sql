@@ -99,8 +99,36 @@ GRANT UPDATE (nombre_visible, preferencias_accesibilidad) ON public.perfiles_usu
 
 GRANT SELECT, INSERT ON public.consentimientos_privacidad TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.categorias_senas TO authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.catalogo_senas TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.recursos_educativos TO authenticated;
+
+-- SQL-04: Protección estricta de columnas internas para `authenticated` (impide que APR01
+-- lea validada_por, creado_por, registrado_por, hiperparametros_json o semilla_aleatoria).
+-- ESP01 y ADM01 consultan metadatos completos de gobernanza vía RPCs staff_listar_*.
+GRANT SELECT (
+  id,
+  categoria_id,
+  codigo_clase,
+  etiqueta_es,
+  descripcion_postura,
+  numero_manos,
+  es_estatica_validada,
+  referencia_lsec,
+  habilitada_para_ia,
+  estado
+) ON public.catalogo_senas TO authenticated;
+GRANT INSERT, UPDATE ON public.catalogo_senas TO authenticated;
+
+GRANT SELECT (
+  id,
+  sena_id,
+  tipo_recurso,
+  ruta_storage,
+  texto_alternativo,
+  creditos_licencia,
+  orden,
+  publicado
+) ON public.recursos_educativos TO authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.recursos_educativos TO authenticated;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.ejercicios_aprendizaje TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.resultados_ejercicios TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.progreso_aprendizaje TO authenticated;
@@ -116,8 +144,23 @@ GRANT SELECT ON public.validaciones_muestras TO authenticated;
 
 GRANT SELECT, INSERT, UPDATE ON public.versiones_dataset TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.dataset_muestras TO authenticated;
--- En versiones_modelo la activación y rollback pasan exclusivamente por RPCs transaccionales ADM01.
-GRANT SELECT, INSERT ON public.versiones_modelo TO authenticated;
+-- En versiones_modelo: SELECT restringido a columnas públicas también para `authenticated`
+-- (protegiendo columnas internas frente a APR01); activación/rollback solo vía RPCs ADM01.
+GRANT SELECT (
+  id,
+  version_semver,
+  algoritmo,
+  esquema_caracteristicas_version,
+  umbral_confianza,
+  umbral_margen,
+  ruta_onnx_storage,
+  manifiesto_clases_json,
+  tamano_bytes,
+  checksum_sha256,
+  estado,
+  activado_en
+) ON public.versiones_modelo TO authenticated;
+GRANT INSERT ON public.versiones_modelo TO authenticated;
 GRANT SELECT, INSERT ON public.metricas_experimentales TO authenticated;
 
 -- En auditoria_administrativa: solo SELECT (para ADM01 vía RLS); INSERT solo vía RPCs en servidor.
@@ -326,11 +369,14 @@ CREATE POLICY recursos_update_esp_admin
   USING (private_signa.has_active_role(ARRAY['ESP01', 'ADM01']))
   WITH CHECK (private_signa.has_active_role(ARRAY['ESP01', 'ADM01']));
 
-CREATE POLICY recursos_delete_esp_admin
+CREATE POLICY recursos_delete_drafts_only
   ON public.recursos_educativos
   FOR DELETE
   TO authenticated
-  USING (private_signa.has_active_role(ARRAY['ESP01', 'ADM01']));
+  USING (
+    publicado = false
+    AND private_signa.has_active_role(ARRAY['ESP01', 'ADM01'])
+  );
 
 -- 7. ejercicios_aprendizaje
 CREATE POLICY ejercicios_select_active_for_apr_or_staff

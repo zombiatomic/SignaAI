@@ -36,3 +36,7 @@ Thumbs.db
 datasets/
 *.onnx
 *.task
+
+# Estado temporal local de Supabase CLI (nunca versionar enlaces ni metadatos locales)
+supabase/.temp/
+supabase/.branches/

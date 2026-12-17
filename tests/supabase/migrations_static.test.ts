@@ -118,21 +118,61 @@ describe('Auditoría estática de migraciones SQL (no sustituye ejecución real 
   });
 
   it('fija search_path vacío en todas las funciones SECURITY DEFINER y bloquea Compuerta 3.1', () => {
-    const fnSql = readMigration('functions_and_triggers.sql');
+    const fnSql = stripSqlComments(readMigration('functions_and_triggers.sql'));
     const securityDefinerBlocks = fnSql.split(/SECURITY DEFINER/g).slice(1);
 
-    expect(securityDefinerBlocks.length).toBeGreaterThan(10);
+    expect(securityDefinerBlocks.length).toBeGreaterThan(15);
     for (const block of securityDefinerBlocks) {
       const header = block.slice(0, 120);
       expect(header).toMatch(/SET search_path = ''/);
     }
 
+    // SQL-01: prohibido confiar en current_user dentro de SECURITY DEFINER
+    expect(fnSql).not.toMatch(/\bcurrent_user\b/i);
+    expect(fnSql).toContain("current_setting('request.jwt.claim.role', true)");
+    expect(fnSql).toContain("current_setting('request.jwt.claims', true)");
+
+    // SQL-02: bloqueos transaccionales de 64 bits con hashtextextended, sin hashtext de 32 bits
+    expect(fnSql).not.toMatch(/\bhashtext\s*\(/i);
+    expect(fnSql).toContain("pg_catalog.hashtextextended('signa:admin_role_guard', 0)");
+    expect(fnSql).toContain("pg_catalog.hashtextextended('signa:modelo_activo_guard', 0)");
+    expect(fnSql).toContain("'signa:dataset_muestras:'");
+
+    // SQL-03: restauración segura ante excepciones de signa.internal_rpc y revocación integral en private_signa
+    expect(fnSql).toContain("pg_catalog.set_config('signa.internal_rpc', v_prev_rpc_ctx, true)");
+    expect(fnSql).toContain(
+      'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA private_signa FROM PUBLIC, anon, authenticated;',
+    );
+
     expect(fnSql).toContain('CREATE OR REPLACE FUNCTION private_signa.is_gate31_capture_enabled()');
     expect(fnSql).toMatch(/is_gate31_capture_enabled[\s\S]{0,180}SELECT false;/);
-    expect(fnSql).toContain("pg_advisory_xact_lock(hashtext('signa_admin_role_guard'))");
-    expect(fnSql).toContain("pg_advisory_xact_lock(hashtext('signa_modelo_activo_guard'))");
     expect(fnSql).toContain('FUGA_DATOS_RN16');
     expect(fnSql).toContain('AUDITORIA_APPEND_ONLY_RNF04');
+  });
+
+  it('cubre SQL-04, SQL-05 y SQL-06 (columnas internas, entropía canónica y protección anti-sustitución)', () => {
+    const constraintsSql = stripSqlComments(readMigration('constraints_and_indexes.sql'));
+    const fnSql = stripSqlComments(readMigration('functions_and_triggers.sql'));
+    const rlsSql = stripSqlComments(readMigration('rls_policies.sql'));
+    const storageSql = stripSqlComments(readMigration('storage_buckets_and_policies.sql'));
+
+    // SQL-04: authenticated tampoco recibe SELECT directo sobre columnas internas
+    expect(rlsSql).not.toMatch(/GRANT SELECT ON public\.versiones_modelo TO authenticated;/i);
+    expect(rlsSql).not.toMatch(/GRANT SELECT ON public\.catalogo_senas TO authenticated;/i);
+    expect(rlsSql).not.toMatch(/GRANT SELECT ON public\.recursos_educativos TO authenticated;/i);
+    expect(fnSql).toContain('CREATE OR REPLACE FUNCTION public.staff_listar_catalogo_senas()');
+    expect(fnSql).toContain('CREATE OR REPLACE FUNCTION public.staff_listar_recursos_educativos()');
+    expect(fnSql).toContain('CREATE OR REPLACE FUNCTION public.staff_listar_versiones_modelo()');
+
+    // SQL-05: fuente canónica en manifiesto_clases_json y coherencia con hiperparametros_json
+    expect(constraintsSql).toContain('chk_modelo_manifiesto_entropia_json');
+    expect(constraintsSql).toContain('chk_modelo_umbral_entropia_coherente');
+
+    // SQL-06: protección en PostgreSQL y Storage contra DELETE + INSERT de artefactos publicados/archivados
+    expect(fnSql).toContain('trg_recursos_educativos_guard');
+    expect(fnSql).toContain('RECURSO_PUBLICADO_NO_DELETE');
+    expect(fnSql).toContain('MODELO_NO_ELIMINABLE_RN18');
+    expect(storageSql).toContain("vm.estado IN ('activo_produccion', 'archivado')");
   });
 
   it('define 4 buckets privados sin SVG y sin políticas UPDATE de sobreescritura en Storage', () => {

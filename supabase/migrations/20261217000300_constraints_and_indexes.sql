@@ -344,14 +344,42 @@ ALTER TABLE public.versiones_modelo
     AND umbral_margen >= 0 AND umbral_margen <= 1
   ),
   -- Soporte validado para umbral_entropia (RN13 / 10_estrategia_inteligencia_artificial.md)
-  -- preservando exactamente las columnas aprobadas en 08_modelo_datos.md
+  -- Fuente canónica en tiempo de inferencia: manifiesto_clases_json -> 'umbral_entropia'.
+  -- Si hiperparametros_json también declara umbral_entropia, se exige igualdad exacta
+  -- para evitar discrepancias entre entrenamiento e inferencia.
+  ADD CONSTRAINT chk_modelo_manifiesto_entropia_json
+  CHECK (
+    CASE
+      WHEN NOT (manifiesto_clases_json ? 'umbral_entropia') THEN true
+      WHEN jsonb_typeof(manifiesto_clases_json -> 'umbral_entropia') = 'number'
+        THEN (manifiesto_clases_json ->> 'umbral_entropia')::NUMERIC >= 0
+             AND (manifiesto_clases_json ->> 'umbral_entropia')::NUMERIC <= 10
+      ELSE false
+    END
+  ),
   ADD CONSTRAINT chk_modelo_umbral_entropia_json
   CHECK (
     CASE
       WHEN NOT (hiperparametros_json ? 'umbral_entropia') THEN true
       WHEN jsonb_typeof(hiperparametros_json -> 'umbral_entropia') = 'number'
         THEN (hiperparametros_json ->> 'umbral_entropia')::NUMERIC >= 0
+             AND (hiperparametros_json ->> 'umbral_entropia')::NUMERIC <= 10
       ELSE false
+    END
+  ),
+  ADD CONSTRAINT chk_modelo_umbral_entropia_coherente
+  CHECK (
+    CASE
+      WHEN (manifiesto_clases_json ? 'umbral_entropia')
+           AND (hiperparametros_json ? 'umbral_entropia')
+           AND jsonb_typeof(manifiesto_clases_json -> 'umbral_entropia') = 'number'
+           AND jsonb_typeof(hiperparametros_json -> 'umbral_entropia') = 'number'
+        THEN (manifiesto_clases_json ->> 'umbral_entropia')::NUMERIC
+             = (hiperparametros_json ->> 'umbral_entropia')::NUMERIC
+      WHEN (hiperparametros_json ? 'umbral_entropia')
+           AND NOT (manifiesto_clases_json ? 'umbral_entropia')
+        THEN false
+      ELSE true
     END
   ),
   ADD CONSTRAINT chk_modelo_manifiesto_objeto

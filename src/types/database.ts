@@ -984,6 +984,18 @@ export interface Database {
         };
         Returns: number;
       };
+      staff_listar_catalogo_senas: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database['public']['Tables']['catalogo_senas']['Row'][];
+      };
+      staff_listar_recursos_educativos: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database['public']['Tables']['recursos_educativos']['Row'][];
+      };
+      staff_listar_versiones_modelo: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database['public']['Tables']['versiones_modelo']['Row'][];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

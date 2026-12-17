@@ -155,9 +155,13 @@ describe('Servicios backend modulares con degradación segura y mocks aislados',
     expect(mapBackendError({ message: 'TypeError: Failed to fetch' }).code).toBe('NETWORK');
   });
 
-  it('extrae umbral_entropia del manifiesto solo cuando es un número válido no negativo', () => {
+  it('extrae umbral_entropia del manifiesto canónico solo dentro del rango válido [0, 10]', () => {
+    expect(extractEntropyThreshold({ umbral_entropia: 0 })).toBe(0);
     expect(extractEntropyThreshold({ umbral_entropia: 0.72 })).toBe(0.72);
+    expect(extractEntropyThreshold({ umbral_entropia: 10 })).toBe(10);
     expect(extractEntropyThreshold({ umbral_entropia: -0.1 })).toBeNull();
+    expect(extractEntropyThreshold({ umbral_entropia: 10.5 })).toBeNull();
+    expect(extractEntropyThreshold({ umbral_entropia: Number.NaN })).toBeNull();
     expect(extractEntropyThreshold(null)).toBeNull();
   });
 });
