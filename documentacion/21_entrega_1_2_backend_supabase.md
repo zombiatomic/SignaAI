@@ -218,11 +218,13 @@ Todas las migraciones son reproducibles, ordenadas y **no contienen SQL destruct
 - Ante pausa por 7 días de inactividad del Free Tier, restaurar el proyecto desde el Dashboard de Supabase (retención sin pérdida documentada en [16_riesgos_limitaciones.md](16_riesgos_limitaciones.md)).
 - Nunca ejecutar `DROP TABLE`, `TRUNCATE` ni `supabase db reset` sobre bases de datos remotas existentes.
 
-### Auditoría de dependencias vulnerables (`devDependencies` – Tarea `T1.2-03`)
-Al ejecutar `npm audit --json`: **0 vulnerabilidades en producción** (20 dependencias). Las 3 vulnerabilidades reportadas pertenecen exclusivamente a `devDependencies` bajo `vitest@3.2.7`:
-- **`@vitest/mocker` (`<=4.1.11`, Moderate):** `GHSA-82fw-gwwq-j7x9` (CWE-22, Path Traversal vía redirect mock) y `GHSA-qxg6-89mg-rqv8` (CWE-94/116/306, registro manual no autenticado de mock). Exposición nula en producción (no entra en `dist/`); corregida en `vitest >= 4.1.12`.
-- **`tinypool` (`<=2.1.1`, Critical):** `GHSA-5gmw-xhrv-c9v3` (CWE-1321) y `GHSA-85c8-ppgw-ccpr` (CWE-94/1321, *Prototype Pollution* en opciones de worker/run → RCE si un atacante controla opciones internas del runner). Exposición nula en producción y acotada en desarrollo al ejecutarse solo localmente sobre pruebas propias; corregida en `tinypool >= 2.1.2` (`vitest` *major* `4.x`/`5.1.2`).
-- **Plan de resolución controlada (`T1.2-03`):** prohibido ejecutar `npm audit fix --force`. Se programó como tarea independiente previa a aprobar el avance a la Entrega 1.3 para migrar `vitest` de forma controlada verificando compatibilidad con Vite 6, `jsdom` y `@testing-library/react` y ejecutando la regresión completa.
+### Auditoría de dependencias vulnerables (`devDependencies` – Tarea `T1.2-03` – **RESUELTA**)
+En la auditoría inicial (`2f7de1b`), `npm audit --json` reportó **0 vulnerabilidades en producción** (20 dependencias) y **3 vulnerabilidades en `devDependencies`** bajo `vitest@3.2.7` (`@vitest/mocker` `GHSA-82fw-gwwq-j7x9`, `GHSA-qxg6-89mg-rqv8` y `tinypool` `GHSA-5gmw-xhrv-c9v3`, `GHSA-85c8-ppgw-ccpr`).
+
+En el **PROMPT 07.7** se resolvió `T1.2-03` de forma controlada sin usar `npm audit fix --force` ni tocar dependencias ajenas:
+- Se actualizó exclusivamente `vitest` de `^3.0.5` (`3.2.7`) a **`^4.1.12` (`4.1.12`)**, la versión estable mínima compatible con `vite@6.4.6` (`^6.0.0 || ^7.0.0 || ^8.0.0`) y Node.js (`^20.0.0 || ^22.0.0 || >=24.0.0`), lo que actualizó `@vitest/mocker` a `4.1.12` y eliminó completamente `tinypool` del árbol de dependencias.
+- **`npm audit` y `npm audit --omit=dev`:** **0 vulnerabilidades totales** (`0 critical`, `0 high`, `0 moderate`, `0 low`, `0 info`) sobre `477` dependencias.
+- **`npm ci`:** instalación limpia reproducible exitosa (`401` paquetes en `31 s`, `0` vulnerabilidades). Evidencia completa en [04_auditoria_dependencias_y_regresion.md](evidencias/entrega_1_2/04_auditoria_dependencias_y_regresion.md).
 
 ---
 
@@ -230,23 +232,43 @@ Al ejecutar `npm audit --json`: **0 vulnerabilidades en producción** (20 depend
 
 | Categoría de prueba | Comando / Archivo | Resultado real | Qué demuestra y qué NO demuestra |
 |---|---|---|---|
+| **Seguridad de dependencias e instalación limpia** | `npm audit`, `npm audit --omit=dev`, `npm ci` | **Aprobada (0 vulnerabilidades totales)** | Remediación completa de `T1.2-03` con `vitest@4.1.12` y árbol reproducible desde `package-lock.json`. |
 | **Compilación TS estricto** | `npm run typecheck` | **Aprobada (0 errores)** | Integridad de tipos de las 21 tablas, vistas, RPCs y servicios. |
 | **Lint + Accesibilidad estática** | `npm run lint` | **Aprobada (0 errores, 0 warnings)** | Código limpio y reglas `jsx-a11y`. |
 | **Formato** | `npm run format:check` | **Aprobada (100%)** | Consistencia Prettier. |
-| **Pruebas unitarias frontend (regresión)** | `npm run test` (5 archivos base) | **Aprobada (24/24)** | Preservación íntegra de vistas, privacidad, tema y bloqueo de 8 rutas protegidas. |
-| **Pruebas unitarias servicios backend (mocks)** | `src/tests/SupabaseServices.test.ts` | **Aprobada (10/10)** | Validación de env, rechazo de `service_role`/secretos, degradación `NOT_CONFIGURED`, rutas Storage, rechazo SVG y magic bytes. *No valida RLS en vivo.* |
-| **Auditoría estática de migraciones SQL** | `tests/supabase/migrations_static.test.ts` | **Aprobada (9/9)** | Presencia de 8 migraciones no destructivas (7 base + hotfix `000750`), 21 tablas, `ENABLE RLS`, `search_path = ''`, controles `SQL-01`–`SQL-07`, 4 buckets privados sin SVG y 0 secretos en `src/`. |
+| **Pruebas unitarias frontend (regresión)** | `npm run test` (`vitest@4.1.12`, 5 archivos base) | **Aprobada (24/24)** | Preservación íntegra de vistas, privacidad, tema y bloqueo de 8 rutas protegidas bajo Vitest 4.1.12. |
+| **Pruebas unitarias servicios backend (mocks)** | `src/tests/SupabaseServices.test.ts` (`vitest@4.1.12`) | **Aprobada (10/10)** | Validación de env, rechazo de `service_role`/secretos, degradación `NOT_CONFIGURED`, rutas Storage, rechazo SVG y magic bytes. *No valida RLS en vivo.* |
+| **Auditoría estática de migraciones SQL** | `tests/supabase/migrations_static.test.ts` (`vitest@4.1.12`) | **Aprobada (9/9)** | Presencia de 8 migraciones no destructivas (`000100`–`000750`), 21 tablas, `ENABLE RLS`, `search_path = ''`, controles `SQL-01`–`SQL-07`, 4 buckets privados sin SVG y 0 secretos en `src/`. |
 | **Build de producción** | `npm run build` | **Aprobada** (`JS 376.36 kB`, `CSS 42.96 kB`) | Empaquetado limpio con **0 valores de secretos ni JWT reales** en el bundle. |
 | **Regresión navegador real + `axe-core`** | `npm run test:e2e` (con y sin `.env.local`) | **Aprobada (5/5 con Supabase + 5/5 sin Supabase)** | 0 desbordamiento (`360–1440 px`), 0 violaciones `axe-core`, 8/8 rutas protegidas bloqueadas, 0 cámara/micrófono, 0 peticiones externas no autorizadas. |
-| **Integración y seguridad real RLS en Supabase (`signa-ai-dev`)** | `npm run test:supabase` (`tests/supabase/rls_integration.test.ts`) + `negative_rls_checks.sql` | **Aprobada (9/9 pruebas reales + `negative_rls_checks.sql` exit 0)** | Validación real en PostgreSQL 17.12 con las **6 identidades sintéticas** (`anon`, `APR01-A`, `APR01-B`, `ESP01`, `ADM01`, `suspendido`) usando clave `sb_publishable` y JWT reales, manteniendo Compuerta 3.1 bloqueada (`false`). Evidencias en [evidencias/entrega_1_2/](evidencias/entrega_1_2/03_resultados_pruebas_seguridad_y_limpieza.md). |
+| **Integración anónima real con `vitest@4.1.12` (`signa-ai-dev`)** | `npx vitest run --config vitest.supabase.config.ts -t " (1\|2\|3\|4\|9)\. "` | **Aprobada (5/5 pruebas anónimas reales)** | Compatibilidad confirmada de `vitest@4.1.12` contra `signa-ai-dev` sin modificar cuentas ni registros remotos ([evidencia 04](evidencias/entrega_1_2/04_auditoria_dependencias_y_regresion.md)). |
+| **Integración autenticada multi-rol histórica (Prompt 07.6)** | `npm run test:supabase` + `negative_rls_checks.sql` (`2f7de1b`) | **Aprobada (9/9 pruebas reales + `negative_rls_checks.sql` exit 0)** | Validación real en PostgreSQL 17.12 con las **6 identidades sintéticas** (`anon`, `APR01-A`, `APR01-B`, `ESP01`, `ADM01`, `suspendido`) manteniendo Compuerta 3.1 bloqueada (`false`). No re-ejecutada en Prompt 07.7 para no reactivar la cuenta bloqueada ni alterar el entorno remoto ([evidencia 03](evidencias/entrega_1_2/03_resultados_pruebas_seguridad_y_limpieza.md)). |
 
 ---
 
-## 9. Limitaciones, Riesgos Pendientes y Estado de Compuerta 3.1
+## 9. Limitaciones Pendientes (`LIM-01`–`LIM-09`), Estado de Compuerta 3.1 y Lista de Cierre de Entrega 1.2
 
-- **Pendiente antes de aprobar Entrega 1.2 / avanzar a Entrega 1.3:** resolución controlada de las vulnerabilidades en `devDependencies` de `vitest@3.2.7` (**`T1.2-03`**, sin `--force`) y aprobación humana formal.
-- **Escenarios de investigación bloqueados por Compuerta 3.1:** los flujos completos que requieren capturar e insertar muestras aprobadas (`muestras_entrenamiento` + `dataset_muestras` con firmantes repetidos o captura post-revocación) permanecen pendientes de un entorno desechable aislado porque la Compuerta 3.1 se mantuvo estrictamente bloqueada (`SELECT false;`) en `signa-ai-dev`. Sus claves foráneas, triggers y restricciones fueron verificados en PostgreSQL 17.
-- **Cuenta administrativa sintética retenida por integridad:** tras la limpieza controlada (`0` sesiones, `0` objetos Storage, `0` catálogo/mensajes/muestras), permanece `1` fila de `auditoria_administrativa` y `1` cuenta `ADM01` sintética bloqueada (`banned_until = '2099-01-01'`, contraseña vacía) por `ON DELETE RESTRICT` y `ULTIMO_ADMIN_PROTEGIDO`; se sustituirá de forma segura cuando se cree el primer `ADM01` institucional.
-- **Compuerta Temprana 3.1:** todos los ítems (`G31-01`–`G31-07`) conservan exactamente su estado previo (`pendiente`, `verificacion_parcial` o `bloqueado`), verificada como `false` en PostgreSQL 17.
+### Registro formal de limitaciones pendientes
+| ID | Limitación / Actividad pendiente | Criterio de aceptación | Fase |
+|---|---|---|---|
+| **`LIM-01`** | Pruebas dinámicas de investigación en entorno desechable aislado | Validación en instancia desechable con captura habilitada temporalmente sin afectar `signa-ai-dev` ni `prod`. | Fase 3 (Pre-3.2) |
+| **`LIM-02`** | Coherencia participante-sesión en inserciones reales de muestras | Rechazo comprobado en vivo ante `participante_id` incompatible con `sesiones_captura`. | Fase 3 (Pre-3.2) |
+| **`LIM-03`** | Bloqueo post-revocación de consentimiento durante captura | Rechazo comprobado en vivo de nuevas muestras tras revocación de consentimiento. | Fase 3 (Pre-3.2) |
+| **`LIM-04`** | Separación de firmantes entre particiones (`dataset_muestras`) | Rechazo comprobado en vivo de mismo firmante/sesión en particiones distintas. | Fase 3 (Pre-3.4) |
+| **`LIM-05`** | Activación y rollback transaccional de modelos con datasets congelados reales | Activación única y rollback auditado verificados en vivo sobre artefactos sintéticos. | Fase 4 / 6.3 |
+| **`LIM-06`** | Sustitución segura de la cuenta `ADM01` sintética bloqueada | Creación del primer `ADM01` institucional real y transición a `'eliminado'` de la cuenta sintética preservando `auditoria_administrativa`. | Entrega 1.3 / Pre-prod |
+| **`LIM-07`** | Revisión jurídica LOPDP (`G31-06`) y Responsable del Tratamiento (`G31-07`) | Dictamen jurídico formal y datos institucionales antes de textos legales finales o capturas reales. | Entrega 1.3 / Compuerta 3.1 |
+| **`LIM-08`** | Validación lingüística del vocabulario preliminar de 25 señas LSEC por `ESP01` (`G31-05`) | Acta firmada por `ESP01` validando 15–30 señas estáticas de LSEC. | Compuerta 3.1 / Fase 3 |
+| **`LIM-09`** | Auditoría manual completa WCAG 2.2 AA | Evaluación manual con lectores de pantalla (NVDA/VoiceOver) y usuarios reales sin fallos críticos/serios. | Fase 8 (Entrega 8.4) |
+
+### Lista de verificación para el cierre definitivo de la Entrega 1.2
+- [x] 8/8 migraciones SQL sincronizadas en `signa-ai-dev` (`000100`–`000750`, incluyendo `SQL-01`–`SQL-07`).
+- [x] 21/21 tablas con RLS activo (57 políticas), 16 triggers, 23 funciones internas, 11 RPCs, 3 vistas `security_invoker` y 4 buckets privados sin SVG ni `UPDATE`.
+- [x] `negative_rls_checks.sql` y 9/9 pruebas reales multi-rol aprobadas en Prompt 07.6 (`2f7de1b`) + 5/5 pruebas anónimas reales revalidadas con `vitest@4.1.12` en Prompt 07.7.
+- [x] `T1.2-03` resuelta (`vitest@4.1.12`, **0 vulnerabilidades** en `npm audit` y `npm ci` reproducible).
+- [x] Regresión completa aprobada (`typecheck`, `lint`, `format:check`, `43/43` Vitest, `build` sin secretos, `5/5` Playwright con `.env.local` y `5/5` sin Supabase).
+- [x] Compuerta Temprana 3.1 intacta (`SELECT false;` en PostgreSQL 17), 0 datos personales/muestras reales y 4 evidencias académicas sanitizadas en `documentacion/evidencias/entrega_1_2/`.
+- [ ] **Aprobación humana final expresa del propietario para cerrar formalmente la Entrega 1.2 y autorizar posteriormente la Entrega 1.3.**
+
 - **LOPDP y WCAG 2.2 AA:** no se declara cumplimiento definitivo de la LOPDP ni conformidad definitiva WCAG 2.2 AA.
 - **No iniciado:** Entrega 1.3 (flujos definitivos de Auth y desbloqueo de rutas protegidas), migración opcional `0008` de métricas IA, cámara, MediaPipe, ONNX Runtime Web, datasets y entrenamiento.

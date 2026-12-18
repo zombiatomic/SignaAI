@@ -1,7 +1,7 @@
 # Checklist Integral de Calidad y Seguridad (`checklist_calidad.md`) – Signa AI
 
 **Proyecto:** Signa AI  
-**Uso:** Lista de verificación obligatoria por entrega y antes del despliegue final (Fase 8). Cada ítem distingue su estado real vigente tras la validación real de la Entrega 1.2 en `signa-ai-dev` (pendiente `T1.2-03` y aprobación humana).
+**Uso:** Lista de verificación obligatoria por entrega y antes del despliegue final (Fase 8). Cada ítem distingue su estado real vigente tras la validación real de la Entrega 1.2 en `signa-ai-dev` y la resolución de `T1.2-03` (preparada para revisión y aprobación humana final).
 
 ---
 
@@ -13,13 +13,13 @@
 - [x] Compilación de producción limpia sin errores (`npm run build`). *(Verificado en `ae98759`)*
 
 ## 2. Pruebas Unitarias
-- [x] Suite Vitest + React Testing Library operativa (`npm run test`: 7 archivos, 43/43 pruebas aprobadas — 24 frontend + 10 unitarias con mocks de servicios Supabase + 9 auditorías estáticas de migraciones SQL cubriendo `SQL-01`–`SQL-07`). *(Verificado en Prompt 07.6)*
+- [x] Suite Vitest `4.1.12` + React Testing Library operativa (`npm run test`: 7 archivos, 43/43 pruebas aprobadas — 24 frontend + 10 unitarias con mocks de servicios Supabase + 9 auditorías estáticas de migraciones SQL cubriendo `SQL-01`–`SQL-07`). *(Verificado en Prompt 07.7)*
 - [ ] Pruebas unitarias de paridad numérica del Esquema Canónico `v1` (Python vs. TypeScript ≤ $10^{-5}$). *(Pendiente – Entrega 2.3)*
 - [ ] Pruebas unitarias del estabilizador temporal, enfriamiento y rechazo de predicciones inciertas. *(Pendiente – Entrega 5.2)*
 
 ## 3. Pruebas de Integración
 - [x] Integración de enrutamiento público, guardias de rutas protegidas, contexto de tema y borrador de aviso de privacidad probados en RTL. *(Verificado en `ae98759`)*
-- [x] Integración real en Supabase `signa-ai-dev` (PostgreSQL 17.12): 8 migraciones sincronizadas, 21/21 tablas con RLS, 4 buckets privados sin SVG ni `UPDATE`, 9/9 pruebas reales multi-rol (`npm run test:supabase`) y `negative_rls_checks.sql` aprobados con 6 identidades sintéticas. *(Verificado en Prompt 07.6; flujos definitivos de Auth UI y escenarios bloqueados por Compuerta 3.1 permanecen pendientes para Entrega 1.3 y entorno aislado)*
+- [x] Integración real en Supabase `signa-ai-dev` (PostgreSQL 17.12): 8 migraciones sincronizadas, 21/21 tablas con RLS, 4 buckets privados sin SVG ni `UPDATE`, 9/9 pruebas reales multi-rol (`2f7de1b`), `negative_rls_checks.sql` (exit 0) y 5/5 pruebas anónimas reales revalidadas con `vitest@4.1.12` (Prompt 07.7). *(Flujos definitivos de Auth UI y escenarios bloqueados por Compuerta 3.1 `LIM-01`–`LIM-05` permanecen pendientes para Entrega 1.3 y entorno desechable aislado)*
 - [ ] Integración de `CameraController` + `HandLandmarker` local + `OnnxModelRunner` con verificación SHA-256. *(Pendiente – Fases 2 y 5)*
 - [ ] Sincronización diferida idempotente de progreso educativo al recuperar conectividad. *(Pendiente – Fase 7)*
 
@@ -32,7 +32,7 @@
 ## 5. Seguridad
 - [x] Cero claves privadas, credenciales o secretos en el repositorio y `.gitignore` configurado. *(Verificado)*
 - [x] Las 8 rutas protegidas permanecen bloqueadas frente a manipulación directa de URL. *(Verificado en Vitest y Playwright)*
-- [x] Auditoría `npm audit --json` ejecutada y documentada en detalle (0 vulnerabilidades en producción; 3 en `devDependencies` de `vitest@3.2.7`: `GHSA-82fw-gwwq-j7x9`, `GHSA-qxg6-89mg-rqv8`, `GHSA-5gmw-xhrv-c9v3`, `GHSA-85c8-ppgw-ccpr`; remediación controlada programada en tarea `T1.2-03` antes de aprobar Entrega 1.3 sin `--force`). *(Verificado en Prompt 07.2/07.3)*
+- [x] Auditoría `npm audit` / `npm audit --json` / `npm audit --omit=dev` con **0 vulnerabilidades totales** (`0` críticas, `0` altas, `0` moderadas, `0` bajas) y `npm ci` reproducible tras resolver `T1.2-03` actualizando `vitest` de `3.2.7` a `4.1.12` sin `--force` (eliminando `tinypool` y corrigiendo `GHSA-82fw-gwwq-j7x9`, `GHSA-qxg6-89mg-rqv8`, `GHSA-5gmw-xhrv-c9v3` y `GHSA-85c8-ppgw-ccpr`). *(Verificado en Prompt 07.7)*
 - [x] Row Level Security (RLS) activado en las 21 tablas y validado en vivo sobre `signa-ai-dev` mediante `negative_rls_checks.sql` y 9/9 pruebas reales multi-rol (`anon`, `APR01-A`, `APR01-B`, `ESP01`, `ADM01`, `suspendido`). *(Verificado en Entrega 1.2; auditoría integral final en Entrega 8.2)*
 - [x] 4 buckets privados (`recursos-educativos`, `recursos-pendientes`, `muestras-privadas`, `modelos-ia`) verificados en vivo sin SVG ni `UPDATE`, anti-sustitución `DELETE`+`INSERT` y URL firmada temporal (`300 s ≤ 15 min`). *(Verificado en Entrega 1.2; expiración y uso real en Entrega 3.3 y 8.2)*
 - [x] Tabla `auditoria_administrativa` protegida contra `INSERT`/`UPDATE`/`DELETE` directos por API/triggers verificada en vivo (`signa-ai-dev`); cabeceras HTTPS/CSP en producción pendientes para Entrega 8.5. *(Verificado parcialmente en Entrega 1.2)*
@@ -52,7 +52,7 @@
 - [ ] Auditoría manual completa con lectores de pantalla reales (NVDA/VoiceOver), navegación completa solo por teclado y evaluación con personas sordas usuarias de LSEC. *(Pendiente – Fase 8; no se declara conformidad definitiva WCAG 2.2 AA todavía)*
 
 ## 8. Rendimiento
-- [x] Bundle inicial optimizado (`dist/assets/*.css` 42.82 kB · `*.js` 374.09 kB, gzip 109.47 kB) y eliminación de FOUC en modo oscuro. *(Verificado en `ae98759`)*
+- [x] Bundle inicial optimizado (`dist/assets/*.css` 42.96 kB · `*.js` 376.36 kB, gzip 110.55 kB, 0 secretos reales) y eliminación de FOUC en modo oscuro. *(Verificado en Prompt 07.7)*
 - [ ] Tasa de visión artificial ≥ 15 FPS escritorio / ≥ 10 FPS móvil gama media con control adaptativo. *(Pendiente – Fase 2)*
 - [ ] Inferencia ONNX mediana ≤ 30 ms, tiempo estabilizado ≤ 1.000 ms, peso modelo ≤ 5 MB y caché offline ≤ 35 MB. *(Pendiente – Fases 4, 5 y 7)*
 
@@ -74,6 +74,7 @@
 
 ## 12. Revisión Humana Obligatoria
 - [x] Aprobación condicional de Fase 0 (Prompt 03), aprobación de Entrega 1.1 + Refinamiento visual (`ae98759`) y aprobación de alineación SDD (`526873f` en Prompt 07). *(Evidencia registrada en `bitacora_ia.md`)*
-- [ ] Resolución controlada de vulnerabilidades de desarrollo en `vitest@3.2.7` (`T1.2-03`) y aprobación humana final de Entrega 1.2 antes de iniciar Entrega 1.3.
+- [x] Resolución controlada de vulnerabilidades de desarrollo en `vitest` (`T1.2-03`, `0` vulnerabilidades en `npm audit` y `npm ci` exitoso). *(Verificado en Prompt 07.7)*
+- [ ] Aprobación humana final expresa de la Entrega 1.2 antes de iniciar la Entrega 1.3.
 - [ ] Revisión lingüística por especialista acreditado `ESP01` y revisión jurídica LOPDP antes de cualquier captura real.
 - [ ] Evaluación de usabilidad (SUS) con usuarios reales y personas sordas usuarias de LSEC (Entrega 8.4).
