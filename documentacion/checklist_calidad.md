@@ -1,7 +1,7 @@
 # Checklist Integral de Calidad y Seguridad (`checklist_calidad.md`) – Signa AI
 
 **Proyecto:** Signa AI  
-**Uso:** Lista de verificación obligatoria por entrega y antes del despliegue final (Fase 8). Cada ítem distingue su estado real vigente tras la validación real de la Entrega 1.2 en `signa-ai-dev` y la resolución de `T1.2-03` (preparada para revisión y aprobación humana final).
+**Uso:** Lista de verificación obligatoria por entrega y antes de la demostración académica final (Fase 8). Cada ítem distingue su estado real vigente tras el cierre formal de la Entrega 1.2 (`f803370`) y el reajuste a prototipo funcional académico (Prompt 07.8; ver [22_reajuste_alcance_prototipo_academico.md](22_reajuste_alcance_prototipo_academico.md)). **No se declara certificación para producción.**
 
 ---
 
@@ -19,7 +19,7 @@
 
 ## 3. Pruebas de Integración
 - [x] Integración de enrutamiento público, guardias de rutas protegidas, contexto de tema y borrador de aviso de privacidad probados en RTL. *(Verificado en `ae98759`)*
-- [x] Integración real en Supabase `signa-ai-dev` (PostgreSQL 17.12): 8 migraciones sincronizadas, 21/21 tablas con RLS, 4 buckets privados sin SVG ni `UPDATE`, 9/9 pruebas reales multi-rol (`2f7de1b`), `negative_rls_checks.sql` (exit 0) y 5/5 pruebas anónimas reales revalidadas con `vitest@4.1.12` (Prompt 07.7). *(Flujos definitivos de Auth UI y escenarios bloqueados por Compuerta 3.1 `LIM-01`–`LIM-05` permanecen pendientes para Entrega 1.3 y entorno desechable aislado)*
+- [x] Integración real en Supabase `signa-ai-dev` (PostgreSQL 17.12): 8 migraciones sincronizadas, 21/21 tablas con RLS, 4 buckets privados sin SVG ni `UPDATE`, 9/9 pruebas reales multi-rol históricas (`2f7de1b`), `negative_rls_checks.sql` (exit 0) y 5/5 pruebas anónimas reales revalidadas con `vitest@4.1.12` (`f803370`). *(Nota de cierre: las 4 pruebas autenticadas no fueron repetidas bajo Vitest 4 y quedan pendientes si se activan los flujos opcionales de autenticación; escenarios `LIM-01`–`LIM-05` permanecen pendientes en entorno desechable aislado)*
 - [ ] Integración de `CameraController` + `HandLandmarker` local + `OnnxModelRunner` con verificación SHA-256. *(Pendiente – Fases 2 y 5)*
 - [ ] Sincronización diferida idempotente de progreso educativo al recuperar conectividad. *(Pendiente – Fase 7)*
 
@@ -74,7 +74,8 @@
 
 ## 12. Revisión Humana Obligatoria
 - [x] Aprobación condicional de Fase 0 (Prompt 03), aprobación de Entrega 1.1 + Refinamiento visual (`ae98759`) y aprobación de alineación SDD (`526873f` en Prompt 07). *(Evidencia registrada en `bitacora_ia.md`)*
-- [x] Resolución controlada de vulnerabilidades de desarrollo en `vitest` (`T1.2-03`, `0` vulnerabilidades en `npm audit` y `npm ci` exitoso). *(Verificado en Prompt 07.7)*
-- [ ] Aprobación humana final expresa de la Entrega 1.2 antes de iniciar la Entrega 1.3.
-- [ ] Revisión lingüística por especialista acreditado `ESP01` y revisión jurídica LOPDP antes de cualquier captura real.
-- [ ] Evaluación de usabilidad (SUS) con usuarios reales y personas sordas usuarias de LSEC (Entrega 8.4).
+- [x] Resolución controlada de vulnerabilidades de desarrollo en `vitest` (`T1.2-03`, `0` vulnerabilidades en `npm audit` y `npm ci` exitoso, `f803370`).
+- [x] Aprobación humana formal de cierre de la Entrega 1.2 (Prompt 07.8, sin certificar producción).
+- [ ] Aprobación humana del reajuste de alcance a prototipo funcional académico (`22_reajuste_alcance_prototipo_academico.md`) y autorización de la siguiente entrega (Entrega 1.3 reducida + Fase 2).
+- [ ] Revisión lingüística por especialista acreditado `ESP01` y revisión jurídica LOPDP antes de cualquier captura real (`G31-05`–`G31-07`).
+- [ ] Evaluación de usabilidad proporcional al prototipo académico y revisión manual de accesibilidad (Entrega 8.4 / `LIM-09`).

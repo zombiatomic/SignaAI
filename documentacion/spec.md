@@ -1,16 +1,18 @@
 # Especificación Resumida del MVP (`spec.md`) – Signa AI
 
 **Proyecto:** Signa AI – Sistema inteligente de reconocimiento de la Lengua de Señas Ecuatoriana mediante visión artificial y aprendizaje automático para facilitar la comunicación inclusiva.  
+**Título académico oficial:** *Desarrollo de una aplicación inteligente para el reconocimiento de señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) mediante visión artificial y aprendizaje automático.*  
 **Eslogan:** *Conectando personas, eliminando barreras.*  
-**Referencia de línea base:** Síntesis operativa de [01_planteamiento_problema.md](01_planteamiento_problema.md), [02_objetivos_alcance.md](02_objetivos_alcance.md), [03_requisitos_funcionales.md](03_requisitos_funcionales.md), [04_requisitos_no_funcionales.md](04_requisitos_no_funcionales.md), [05_actores_casos_uso.md](05_actores_casos_uso.md) y [06_reglas_negocio.md](06_reglas_negocio.md). *(No introduce requisitos funcionales nuevos).*
+**Enfoque vigente (Prompt 07.8):** **Prototipo funcional académico universitario** (detalle completo del reajuste en [22_reajuste_alcance_prototipo_academico.md](22_reajuste_alcance_prototipo_academico.md)).  
+**Referencia de línea base:** Síntesis operativa de [01_planteamiento_problema.md](01_planteamiento_problema.md), [02_objetivos_alcance.md](02_objetivos_alcance.md), [03_requisitos_funcionales.md](03_requisitos_funcionales.md), [04_requisitos_no_funcionales.md](04_requisitos_no_funcionales.md), [05_actores_casos_uso.md](05_actores_casos_uso.md) y [06_reglas_negocio.md](06_reglas_negocio.md). *(Conserva los requisitos históricos y registra explícitamente la reclasificación MoSCoW y elementos pospuestos).*
 
 ---
 
 ## 1. Problema y Propuesta de Valor
 
 - **Problema:** En Ecuador, las personas sordas usuarias de la **Lengua de Señas Ecuatoriana (LSEC)** enfrentan barreras comunicativas en interacciones cotidianas básicas con personas oyentes que desconocen esta lengua. La mayoría de recursos abiertos de reconocimiento corresponde a otras lenguas de señas (ASL, LSC, LSE) no equivalentes a LSEC, y las soluciones basadas en envío continuo de video a la nube presentan riesgos de privacidad y dependencia de conectividad.
-- **Propuesta de valor:** Desarrollar y evaluar una **Aplicación Web Progresiva (PWA)** de procesamiento preferentemente local que reconozca un vocabulario acotado y validado de **15 a 30 señas estáticas aisladas de LSEC** (25 candidatas preliminares pendientes de validación por `ESP01`), convirtiéndolas bajo confirmación manual en texto escrito y salida de voz opcional, complementada con consulta educativa, accesibilidad orientada a **WCAG 2.2 Nivel AA** y protección de datos alineada con la **LOPDP de Ecuador**.
-- **Delimitación ética:** Signa AI es una herramienta académica de apoyo y aprendizaje inicial; **no sustituye a intérpretes profesionales de LSEC** (`RN21`).
+- **Propuesta de valor (reajustada a prototipo funcional académico):** Desarrollar y evaluar un **prototipo funcional académico web** de procesamiento preferentemente local que reconozca un subconjunto validado de **aproximadamente 10 a 15 señas estáticas aisladas de LSEC** (seleccionado posteriormente del catálogo preliminar histórico de 25 candidatas sujeto a validación por `ESP01` y disponibilidad legítima de datos), convirtiéndolas bajo confirmación manual en texto editable y salida de voz, complementado con biblioteca básica, accesibilidad orientada a **WCAG 2.2 Nivel AA** y controles éticos y de privacidad alineados con la **LOPDP de Ecuador**.
+- **Delimitación ética y académica:** Signa AI es un prototipo universitario experimental; **no es un producto comercial certificado para producción** ni **sustituye a intérpretes profesionales de LSEC** (`RN21`).
 
 ---
 
@@ -57,20 +59,23 @@ Consolidación de los objetivos refinados aprobados en [02_objetivos_alcance.md]
 
 ---
 
-## 6. Priorización MoSCoW
+## 6. Priorización MoSCoW (Reajustada a Prototipo Funcional Académico – Prompt 07.8)
+
+> **Conservación:** Las funcionalidades ya implementadas en las Entregas 1.1 y 1.2 (modo claro/oscuro, 21 tablas Supabase, 57 políticas RLS, 4 buckets privados, pruebas Vitest/Playwright) **no se eliminan** al reclasificar prioridades.
 
 | Categoría MoSCoW | Capacidades asociadas | Referencias |
 |---|---|---|
-| **Must Have** *(Imprescindible – Ruta crítica)* | Identidad visual accesible, modal de privacidad sin auto-cámara, acceso sin registro, cámara voluntaria, detección local 21 landmarks, esquema de características `v1` (hipótesis 133 vars), dataset híbrido validado por `ESP01` sin fuga de participantes, entrenamiento comparativo (RF/SVM/MLP) con rechazo OOD, inferencia local ONNX WASM, estabilización temporal, constructor manual de mensajes, seguridad RLS/Supabase, Compuerta 3.1 y cumplimiento LOPDP. | `RF01`–`RF12`, `RF19`–`RF24`, `RF26`–`RF29`, `RNF01`–`RNF12`, `RNF21`–`RNF24` |
-| **Should Have** *(Alta prioridad en V1.0)* | Conversión de texto a voz (`SpeechSynthesis`) con pantalla grande de respaldo, copia/compartición, biblioteca educativa validada de LSEC, instalación PWA y reconocimiento offline (Service Worker + Dexie.js), pruebas multi-navegador y evaluación piloto SUS/WCAG. | `RF13`, `RF14`, `RF16`, `RF25`, `RF30`, `RF31`, `RNF13`–`RNF18` |
-| **Could Have** *(Deseable en V1.0 sin retrasar el núcleo)* | Modo de práctica guiada y seguimiento de progreso para `APR01`, historial voluntario (*opt-in*) de mensajes y sincronización diferida de progreso educativo. | `RF15`, `RF17`, `RF18`, `RF32` |
-| **Won't Have (en V1.0)** | Señas dinámicas, traducción continua, expresiones faciales lingüísticas, multipersona, avatares 3D, reconocimiento facial/biométrico y sustitución de intérpretes. | Sección 4 de [02_objetivos_alcance.md](02_objetivos_alcance.md) |
+| **Must Have** *(Obligatorios para la demostración académica)* | Interfaz responsive, aviso de privacidad y consentimientos aplicables, activación voluntaria de cámara, detección local de manos (21 landmarks), extracción/normalización de características, dataset legítimo y validado bajo Compuerta 3.1 (vocabulario ~10–15 señas), entrenamiento reproducible y evaluación experimental con separación por participante, reconocimiento real de señas estáticas, rechazo de predicciones de baja confianza/OOD, confirmación manual y conversión a texto editable, síntesis de voz con respaldo visual, pruebas funcionales y documentación académica verificable. | `RF01`, `RF02`, `RF03`, `RF05`–`RF13`, `RF22`–`RF24`, `RF26`, `RNF05`–`RNF08`, `RNF15`, `RNF19`, `RNF21`–`RNF24` |
+| **Should Have** *(Recomendables)* | Biblioteca básica de señas validadas, indicaciones visuales de posicionamiento y retroalimentación de detección, modo claro y oscuro *(ya implementado)*, accesibilidad base orientada a WCAG 2.2 AA y demostración adaptable a distintos tamaños de pantalla (`360–1440 px`). | `RF14`, `RF16`, `RNF10`–`RNF12`, `RNF15` |
+| **Could Have** *(Opcionales / Pospuestos salvo tiempo o exigencia docente)* | Autenticación sencilla (`RF19`–`RF21`, Entrega 1.3 ampliada), historial personal de mensajes *opt-in* (`RF15`), favoritos, ejercicios básicos de aprendizaje y progreso (`RF17`, `RF18`, `RF32`), instalación PWA básica (`RF30`, `RF31`) y almacenamiento local de preferencias adicionales. | `RF15`, `RF17`–`RF21`, `RF25`, `RF27`–`RF32` *(backend ya preparado en Entrega 1.2)* |
+| **Won't Have** *(Fuera del alcance académico actual)* | Publicación comercial en tiendas, monetización, escalabilidad masiva, infraestructura de alta disponibilidad, administración institucional avanzada, LMS completo, analítica comercial, offline avanzado salvo necesidad demostrativa, traducción continua de conversaciones, reconocimiento integral de toda la LSEC, señas dinámicas complejas, gramática avanzada, expresiones faciales lingüísticas, multipersona, avatares 3D, reconocimiento facial/biométrico y sustitución de intérpretes. | [02_objetivos_alcance.md](02_objetivos_alcance.md) y [22_reajuste_alcance_prototipo_academico.md](22_reajuste_alcance_prototipo_academico.md) |
 
 ---
 
-## 7. Indicadores de Éxito del MVP (Metas Propuestas – Pendientes de Evidencia Empírica)
+## 7. Criterios e Indicadores de Éxito del Prototipo (Pendientes de Evidencia Empírica)
 
-- **IA y generalización (Fase 4 / 8.3):** Accuracy, Precision macro, Recall macro y F1-score macro **≥ 85%** (ideal ≥ 90%) en participantes no vistos; F1 por clase ≥ 75%; FAR OOD **≤ 10%** (ideal ≤ 5%); FRR ≤ 12%.
-- **Rendimiento local (Fases 2, 4, 5, 7):** Inferencia ONNX mediana **≤ 30 ms**; reconocimiento estabilizado **≤ 1.000 ms**; ≥ 15 FPS escritorio / ≥ 10 FPS móvil gama media; modelo ONNX **≤ 5 MB**; caché offline **≤ 35 MB**.
-- **Seguridad y privacidad (Entregas 1.3 y 8.2):** 0 vulnerabilidades altas/críticas en RLS; 0 transmisiones de video/landmarks en uso cotidiano; 100% de muestras con origen, consentimiento/licencia y validación `ESP01`.
-- **Usabilidad y accesibilidad (Entrega 8.4):** **SUS ≥ 75** en evaluación piloto (incluyendo personas sordas usuarias de LSEC y especialistas), completitud de tareas ≥ 85% y **0 violaciones críticas/serias WCAG 2.2 AA** en auditoría automatizada + manual.
+> **Integridad científica:** No se garantizan porcentajes de precisión antes de entrenar y evaluar sobre datos reales; las metas cuantitativas definitivas deberán justificarse y aprobarse antes de la evaluación experimental de Fase 4/8.
+
+- **Visión artificial y cámara (Fase 2):** activación voluntaria sin auto-inicio, detención limpia de pistas, 0 envíos de video, detección real de landmarks con medición documentada de FPS y latencia.
+- **IA y evaluación experimental (Fase 4 / 8):** entrenamiento reproducible (semilla fija), evaluación en partición independiente separada por participante, reporte honesto de matriz de confusión, accuracy, precision macro, recall macro, F1-score macro/por clase, rechazo OOD y latencia real de inferencia. *(Las metas preliminares de Fase 0 —p. ej. F1 ≥ 85%, FAR ≤ 10%, latencia ≤ 30 ms— se mantienen como referencia orientativa sujeta a revisión según el dataset final).*
+- **Comunicación inclusiva y demostración (Fases 5 y 8):** confirmación manual hacia texto editable, síntesis de voz con respaldo "Pantalla grande", estabilidad durante la defensa académica, pruebas funcionales verdes y repositorio reproducible con `npm ci`.

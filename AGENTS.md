@@ -7,29 +7,30 @@
 ## 1. Contexto del Proyecto
 
 - **Nombre:** Signa AI – Sistema inteligente de reconocimiento de la Lengua de Señas Ecuatoriana mediante visión artificial y aprendizaje automático para facilitar la comunicación inclusiva.
+- **Título académico oficial (conservado):** _Desarrollo de una aplicación inteligente para el reconocimiento de señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) mediante visión artificial y aprendizaje automático._
 - **Eslogan:** _Conectando personas, eliminando barreras._
 - **País y lengua:** Ecuador · **Lengua de Señas Ecuatoriana (LSEC)**. Prohibido confundir LSEC con ASL, LSC, LSE u otras lenguas de señas o asumir equivalencias entre ellas (`RN01`).
-- **Alcance inicial (V1.0):** Reconocimiento local de **señas estáticas aisladas** (vocabulario preliminar de 15–30 señas, actualmente con 25 candidatas **pendientes de validación lingüística por `ESP01`**), conversión a texto, construcción manual de mensajes, síntesis de voz opcional, plataforma educativa y operación PWA offline.
-- **Carácter ético:** Proyecto académico, experimental e inclusivo. **No sustituye a intérpretes profesionales de LSEC** ni pretende traducción continua completa (`RN21`).
+- **Naturaleza y alcance vigente (Prototipo Funcional Académico – Prompt 07.8):** Trabajo universitario orientado a demostrar un prototipo funcional reproducible de reconocimiento local de **señas estáticas aisladas** de LSEC (subconjunto propuesto de **~10 a 15 señas** derivado del catálogo preliminar histórico de 25 candidatas, **pendiente de validación lingüística por `ESP01`**), conversión a texto editable, síntesis de voz, biblioteca básica y evaluación experimental real. La autenticación completa, ejercicios avanzados y PWA offline completa pasan a **alcance opcional (`COULD`)** sin eliminar infraestructura ni controles ya implementados (ver [documentacion/22_reajuste_alcance_prototipo_academico.md](documentacion/22_reajuste_alcance_prototipo_academico.md)).
+- **Carácter ético:** Proyecto académico, experimental e inclusivo; **no está certificado para producción ni sustituye a intérpretes profesionales de LSEC** ni pretende traducción continua completa (`RN21`).
 - **Referencia metodológica académica:** Alineado con _De la idea a la app: Desarrollo móvil potenciado por inteligencia artificial_ (Ing. Mónica López González; repositorio de referencia académica: `https://github.com/mlopezgl/ApuntIA`). Se adoptan sus buenas prácticas de _Spec-Driven Development_ (SDD), sin clonar ApuntIA ni sustituir el stack propio de Signa AI (no se migra a Flutter, no se sustituye Supabase por Firebase y no se usa Gemini como reemplazo del modelo propio LSEC).
 
 ---
 
 ## 2. Stack Tecnológico Aprobado
 
-### Activo actualmente (desde Entrega 1.1 – Commit base `ae98759`)
+### Activo actualmente (Entregas 1.1 y 1.2 cerradas – Línea base `f803370`)
 
 - **Frontend:** React 19, TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), Vite 6, Tailwind CSS 4 (`@tailwindcss/vite`), React Router 7, Lucide React.
-- **Calidad y pruebas:** ESLint 9 + `typescript-eslint` + `eslint-plugin-jsx-a11y`, Prettier 3, Vitest 3 + React Testing Library (`jsdom`), Playwright + `@axe-core/playwright` (Chromium independiente).
+- **Backend (Entrega 1.2 cerrada en `signa-ai-dev`):** `@supabase/supabase-js`, PostgreSQL 17 con 21 tablas, 8 migraciones SQL (`000100`–`000750`), 57 políticas RLS, 4 buckets privados y degradación elegante sin Supabase.
+- **Calidad y pruebas:** ESLint 9 + `typescript-eslint` + `eslint-plugin-jsx-a11y`, Prettier 3, Vitest `4.1.12` + React Testing Library (`jsdom`), Playwright + `@axe-core/playwright` (Chromium independiente), **0 vulnerabilidades** en `npm audit`.
 
 ### Aprobado para entregas futuras _(NO instalar antes de su entrega autorizada)_
 
-- **Backend (Entregas 1.2–1.3):** Supabase (PostgreSQL con Row Level Security obligatorio, Supabase Auth, Supabase Storage con buckets privados y URLs firmadas).
-- **Visión artificial local (Fase 2):** MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, `HandLandmarker` con binarios WASM y `.task` locales) + `MediaDevices`/`getUserMedia` + HTML5 Canvas.
+- **Visión artificial local (Fase 2 – prioridad siguiente):** MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, `HandLandmarker` con binarios WASM y `.task` locales) + `MediaDevices`/`getUserMedia` + HTML5 Canvas.
 - **Entrenamiento ML offline (Fase 4):** Python, NumPy, Pandas, Scikit-learn (`RandomForestClassifier`, `SVC`, `MLPClassifier`; Keras solo si se justifica experimentalmente) + `skl2onnx` (`zipmap: False`).
 - **Inferencia local en navegador (Fase 5):** ONNX Runtime Web (`onnxruntime-web`), ejecución inicial **WASM en hilo único** (`numThreads = 1`).
-- **Offline / PWA (Fase 7):** `vite-plugin-pwa` (Service Workers) + IndexedDB (`Dexie.js`).
 - **Texto a voz (Entrega 5.4):** Web Speech API (`SpeechSynthesis`) con respaldo visual ("Pantalla grande"), sin garantizar disponibilidad offline universal.
+- **Opcionales (`COULD`):** flujos completos de Supabase Auth / paneles protegidos (Entrega 1.3 ampliada, solo si se requieren) y `vite-plugin-pwa` / `Dexie.js` (Fase 7).
 
 ---
 
@@ -118,6 +119,7 @@ npm run test:e2e      # playwright test (responsive 360-1440 px + axe-core + seg
   - [documentacion/checklist_calidad.md](documentacion/checklist_calidad.md) – Controles de calidad, seguridad, IA y revisión humana.
   - [documentacion/bitacora_ia.md](documentacion/bitacora_ia.md) – Bitácora académica verificable de uso de IA.
   - [documentacion/matriz_metodologica.md](documentacion/matriz_metodologica.md) – Equivalencia con _De la idea a la app_.
-- **Línea base histórica de ingeniería y entregas (`01`–`20`):**
+- **Línea base histórica y entregas (`01`–`22`):**
   - Fase 0 y auditoría: `documentacion/01_planteamiento_problema.md` a `documentacion/17_auditoria_fase_0.md`.
   - Entrega 1.1, validación y refinamiento visual: `18_entrega_1_1_frontend.md`, `19_validacion_final_entrega_1_1.md`, `20_refinamiento_visual_ux.md` y evidencias en `documentacion/evidencias/`.
+  - Entrega 1.2 (cerrada) y reajuste académico: [21_entrega_1_2_backend_supabase.md](documentacion/21_entrega_1_2_backend_supabase.md), `documentacion/evidencias/entrega_1_2/` y [22_reajuste_alcance_prototipo_academico.md](documentacion/22_reajuste_alcance_prototipo_academico.md).

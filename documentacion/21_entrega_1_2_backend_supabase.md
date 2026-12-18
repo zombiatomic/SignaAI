@@ -2,8 +2,8 @@
 
 **Proyecto:** Signa AI – *Conectando personas, eliminando barreras.*  
 **Fase / Entrega:** Fase 1 – Fundaciones del Sistema · Entrega 1.2  
-**Línea base de partida:** Commit `526873f` *(validación real ejecutada sobre `871383d`)*  
-**Estado real de la entrega:** **Validada en Supabase real (`signa-ai-dev`, PostgreSQL 17.12) – Pendiente de resolución controlada de dependencias (`T1.2-03`) y aprobación humana** *(8 migraciones sincronizadas `000100`–`000750`, 21 tablas con RLS activo, 4 buckets privados sin SVG, 9/9 pruebas reales multi-rol, `negative_rls_checks.sql`, 43/43 Vitest y 5/5 Playwright con y sin configuración Supabase; evidencias en [documentacion/evidencias/entrega_1_2/](evidencias/entrega_1_2/01_migraciones_y_sql07.md)).*
+**Línea base de partida:** Commit `526873f` *(validación real ejecutada en `871383d` / `2f7de1b`; remediación `T1.2-03` en `f803370`)*  
+**Estado real de la entrega:** **CERRADA Y APROBADA FORMALMENTE EN SU ALCANCE TÉCNICO (Prompt 07.8)** *(8 migraciones sincronizadas `000100`–`000750`, 21 tablas con RLS activo, 57 políticas RLS, 16 triggers, 23 funciones internas, 11 RPCs, 3 vistas `security_invoker`, 4 buckets privados sin SVG, 7 hallazgos SQL corregidos, `9/9` pruebas reales multi-rol históricas en `2f7de1b`, `5/5` pruebas anónimas reales con `vitest@4.1.12`, `43/43` Vitest, `5/5` Playwright con y sin Supabase, `npm ci` reproducible, `0` vulnerabilidades en `npm audit` y Compuerta 3.1 intacta; evidencias `01`–`04` en [documentacion/evidencias/entrega_1_2/](evidencias/entrega_1_2/01_migraciones_y_sql07.md)). **Salvedades:** las 4 pruebas autenticadas no fueron repetidas bajo Vitest 4 y quedan pendientes si se activan los flujos opcionales de autenticación; no se declara certificación para producción.*
 
 ---
 
@@ -268,7 +268,7 @@ En el **PROMPT 07.7** se resolvió `T1.2-03` de forma controlada sin usar `npm a
 - [x] `T1.2-03` resuelta (`vitest@4.1.12`, **0 vulnerabilidades** en `npm audit` y `npm ci` reproducible).
 - [x] Regresión completa aprobada (`typecheck`, `lint`, `format:check`, `43/43` Vitest, `build` sin secretos, `5/5` Playwright con `.env.local` y `5/5` sin Supabase).
 - [x] Compuerta Temprana 3.1 intacta (`SELECT false;` en PostgreSQL 17), 0 datos personales/muestras reales y 4 evidencias académicas sanitizadas en `documentacion/evidencias/entrega_1_2/`.
-- [ ] **Aprobación humana final expresa del propietario para cerrar formalmente la Entrega 1.2 y autorizar posteriormente la Entrega 1.3.**
+- [x] **Aprobación humana final expresa del propietario cerrando formalmente la Entrega 1.2 (Prompt 07.8)**, registrando que las 4 pruebas autenticadas no fueron repetidas bajo Vitest 4 (pendientes si se implementan flujos opcionales de autenticación) y sin declarar certificación para producción. Véase [22_reajuste_alcance_prototipo_academico.md](22_reajuste_alcance_prototipo_academico.md).
 
 - **LOPDP y WCAG 2.2 AA:** no se declara cumplimiento definitivo de la LOPDP ni conformidad definitiva WCAG 2.2 AA.
 - **No iniciado:** Entrega 1.3 (flujos definitivos de Auth y desbloqueo de rutas protegidas), migración opcional `0008` de métricas IA, cámara, MediaPipe, ONNX Runtime Web, datasets y entrenamiento.
