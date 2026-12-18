@@ -3,3 +3,4 @@ coverage
 node_modules
 documentacion
 package-lock.json
+public/mediapipe

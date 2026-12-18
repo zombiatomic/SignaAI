@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Cpu, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, Badge, Button, EmptyState } from '@/components/ui';
+import { Badge, Button, EmptyState } from '@/components/ui';
 import { PUBLIC_ROUTES } from '@/config/routes';
+import { useCameraController } from '@/hooks/useCameraController';
+import { useHandLandmarkerLoop } from '@/hooks/useHandLandmarkerLoop';
 import { usePrivacyNotice } from '@/hooks/usePrivacyNotice';
 import { PrivacyModal } from '@/features/privacy/PrivacyModal';
-import { CameraPlaceholder } from '@/features/recognition/CameraPlaceholder';
+import { CameraVisionPanel } from '@/features/recognition/CameraVisionPanel';
 import { MessageComposer } from '@/features/recognition/MessageComposer';
 import { RecognitionResult } from '@/features/recognition/RecognitionResult';
 import type { RecognitionDisplayState } from '@/types/recognition';
@@ -16,14 +18,25 @@ const INITIAL_RECOGNITION_STATE: RecognitionDisplayState = {
   label: null,
   confidencePercent: null,
   confidenceLevel: 'none',
-  helperText:
-    'El motor de reconocimiento estará disponible próximamente. No se simulan resultados.',
+  helperText: 'El modelo de reconocimiento de señas todavía no está integrado.',
 };
 
 export function RecognitionPage() {
   const { decision, isModalOpen, openModal, closeModal, acceptNoticeDraft, rejectNoticeDraft } =
     usePrivacyNotice();
-  const [infoNotice, setInfoNotice] = useState<string | null>(null);
+
+  const isPrivacyAccepted = decision === 'accepted_draft';
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const camera = useCameraController({ isPrivacyAccepted });
+  const vision = useHandLandmarkerLoop({
+    cameraStatus: camera.status,
+    stream: camera.stream,
+    videoRef,
+    canvasRef,
+    mirrored: camera.facingMode === 'user',
+  });
 
   useEffect(() => {
     if (decision === 'pending') {
@@ -31,19 +44,29 @@ export function RecognitionPage() {
     }
   }, [decision, openModal]);
 
+  const handleRejectPrivacy = () => {
+    camera.stopCamera();
+    rejectNoticeDraft();
+  };
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <PageHeader
         title="Reconocimiento de señas"
-        description="Espacio de reconocimiento local para señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) y construcción de mensajes."
+        description="Espacio de visión artificial local para la Lengua de Señas Ecuatoriana (LSEC) y construcción manual de mensajes."
         badge={
           <>
             <Badge variant="primary" icon={<Cpu className="h-3.5 w-3.5" />}>
               Procesamiento local en tu dispositivo
             </Badge>
-            {decision === 'accepted_draft' && (
-              <Badge variant="success" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
-                Aviso revisado · Cámara apagada
+            {isPrivacyAccepted && (
+              <Badge
+                variant={camera.status === 'active' ? 'success' : 'neutral'}
+                icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+              >
+                {camera.status === 'active'
+                  ? 'Aviso revisado · Cámara activa'
+                  : 'Aviso revisado · Cámara apagada'}
               </Badge>
             )}
           </>
@@ -60,13 +83,7 @@ export function RecognitionPage() {
         }
       />
 
-      {infoNotice && (
-        <Alert variant="info" title="Estado de disponibilidad">
-          {infoNotice}
-        </Alert>
-      )}
-
-      {decision !== 'accepted_draft' ? (
+      {!isPrivacyAccepted ? (
         <EmptyState
           icon={<ShieldAlert className="h-6 w-6" />}
           title={
@@ -106,7 +123,26 @@ export function RecognitionPage() {
           {/* Prioridad visual: Cámara + Resultado lado a lado */}
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <CameraPlaceholder onPendingActionInfo={setInfoNotice} />
+              <CameraVisionPanel
+                cameraStatus={camera.status}
+                stream={camera.stream}
+                cameraError={camera.error}
+                facingMode={camera.facingMode}
+                canSwitchCamera={camera.canSwitchCamera}
+                detectorStatus={vision.detectorStatus}
+                detectorError={vision.detectorError}
+                activeDelegate={vision.activeDelegate}
+                usedCpuFallback={vision.usedCpuFallback}
+                latestFrame={vision.latestFrame}
+                metrics={vision.metrics}
+                videoRef={videoRef}
+                canvasRef={canvasRef}
+                onStart={() => void camera.startCamera()}
+                onPause={camera.pauseCamera}
+                onResume={() => void camera.resumeCamera()}
+                onStop={camera.stopCamera}
+                onSwitchCamera={() => void camera.switchCamera()}
+              />
             </div>
 
             <div className="lg:col-span-5">
@@ -121,7 +157,7 @@ export function RecognitionPage() {
       <PrivacyModal
         isOpen={isModalOpen}
         onAccept={acceptNoticeDraft}
-        onReject={rejectNoticeDraft}
+        onReject={handleRejectPrivacy}
         onClose={closeModal}
       />
     </div>
