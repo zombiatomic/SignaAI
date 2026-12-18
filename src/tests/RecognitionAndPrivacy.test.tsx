@@ -39,7 +39,10 @@ describe('Página de reconocimiento, modal de privacidad y ausencia de cámara/p
     expect(
       screen.getByText(/El modelo de reconocimiento de señas todavía no está integrado\./i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Sin detección activa/i)).toBeInTheDocument();
+    expect(screen.getByText(/Reconocimiento de señas pendiente/i)).toBeInTheDocument();
+    expect(screen.getByTestId('feature-extraction-status')).toHaveTextContent(
+      /En espera de manos válidas/i,
+    );
     expect(screen.getByText(/No disponible aún/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Confirmar y agregar al mensaje/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Reproducir voz \(Próximamente\)/i })).toBeDisabled();

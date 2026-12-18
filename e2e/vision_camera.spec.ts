@@ -75,9 +75,12 @@ test.describe('Fase 2 – Privacidad mínima, ciclo de vida de cámara y MediaPi
         /Procesamiento de video local\. Signa AI no graba ni envía las imágenes de tu cámara\./i,
       ),
     ).toBeVisible();
+    await expect(page.getByText(/Reconocimiento de señas pendiente/i)).toBeVisible();
+    await expect(page.getByText(/Reconocimiento de señas pendiente/i)).toBeVisible();
     await expect(
       page.getByText(/El modelo de reconocimiento de señas todavía no está integrado\./i),
     ).toBeVisible();
+    await expect(page.getByTestId('feature-extraction-status')).toBeVisible();
 
     const callsBeforeClick = await page.evaluate(() => window.__SIGNA_GUM_CALLS__ ?? []);
     expect(callsBeforeClick).toHaveLength(0);
