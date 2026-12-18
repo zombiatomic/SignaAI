@@ -3,7 +3,7 @@
 **Proyecto:** Signa AI – *Conectando personas, eliminando barreras.*  
 **Título académico oficial:** *Desarrollo de una aplicación inteligente para el reconocimiento de señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) mediante visión artificial y aprendizaje automático.*  
 **Línea base de partida:** Commit `0fad2ed` *(aprobación física del Prompt 08 en `221c564`; Entrega 2.3 `v1` en `53b6afa`/`221aca9`; estabilización visual en `8c6b6cc`; contrato `v2` `132 float32` en `1cbcb4a`)*  
-**Estado:** **APROBADA FUNCIONALMENTE EN ALCANCE ACADÉMICO (Prompt 10 · commit `1cbcb4a`)** — Comprobación física final del propietario **6/6 aprobada** (`Contrato: 132 float32` visible y estable sin parpadeo con 1 y 2 manos, limpieza correcta al retirar manos y pausar/detener; contadores de válidos/rechazados no medidos y motivo frecuente no comprobado). *Adecuación lingüística del contrato y paridad futura con Python pendientes en Fases 3 y 4.*
+**Estado:** **APROBADA FUNCIONALMENTE EN ALCANCE ACADÉMICO (Prompt 10 y Complemento · commit `1cbcb4a`)** — Comprobación física definitiva del propietario **6/6 aprobada** (`Contrato: 132 float32` visible, parpadeo de dimensión solucionado, estabilidad visual aprobada; `369` vectores válidos y `15` rechazados sobre `384` contabilizados — tasa de extracción válida observada `96,09 %`, tasa de rechazo observada `3,91 %`, motivo frecuente de rechazo: `DUPLICATE_HANDEDNESS`). *Observaciones de una comprobación física (no constituyen benchmark estadístico ni precisión de reconocimiento de señas; no se asume que los 15 rechazos correspondan exclusivamente a `DUPLICATE_HANDEDNESS`). Adecuación lingüística del contrato y paridad futura con Python pendientes en Fases 3 y 4.*
 
 ---
 
@@ -143,11 +143,32 @@ Según la documentación oficial de Google MediaPipe Hand Landmarker (`ai.google
 
 > **Rigor experimental:** No se afirma que el paso de `v1` a `v2` mejore la precisión de clasificación hasta ejecutar experimentos reales sobre datos LSEC autorizados en la Fase 4; el cambio responde a corrección matemática y validez física verificada en la documentación oficial de MediaPipe.
 
+### 9.4 Evidencia Física Definitiva de Aprobación de Fase 2 (Complemento al Prompt 10)
+
+| Indicador observado | Valor registrado |
+| :--- | :--- |
+| **Comprobaciones físicas** | **6/6 aprobadas** |
+| **Contrato activo** | `signa_lsec_features_v2` |
+| **Dimensión del contrato** | `132 float32` |
+| **Vectores válidos** | `369` |
+| **Vectores rechazados** | `15` |
+| **Total de vectores contabilizados** | `384` |
+| **Tasa de extracción válida observada** | `96,09 %` (`369 / 384`) |
+| **Tasa de rechazo observada** | `3,91 %` (`15 / 384`) |
+| **Motivo frecuente de rechazo** | `DUPLICATE_HANDEDNESS` |
+| **Parpadeo de dimensión** | Solucionado |
+| **Estabilidad visual** | Aprobada |
+
+> **Alcance científico de estas mediciones:**
+> - Corresponden exclusivamente a **observaciones de una comprobación física** realizada por el propietario sobre el prototipo en ejecución; **no constituyen un benchmark estadístico ni representan precisión de reconocimiento de señas**.
+> - **No se asume** que los `15` vectores rechazados correspondan exclusivamente a `DUPLICATE_HANDEDNESS`; únicamente se registra que `DUPLICATE_HANDEDNESS` fue el motivo frecuente reportado por el contador en memoria.
+> - **Sin cambios técnicos:** no se modifican los umbrales de lateralidad (`handednessScore ≥ 0.5`), el extractor (`featureExtractor.ts`), el contrato `signa_lsec_features_v2` ni el estabilizador visual (`extractionVisualStabilizer.ts`).
+
 ---
 
 ## 10. Limitaciones Científicas y Próximos Pasos
 
-- **Limitaciones:** no captura rostro, expresiones faciales ni ubicación respecto al cuerpo (sin Face/Pose Landmarker); `z` intramanual es profundidad relativa respecto a la muñeca (no métrica absoluta); `scale_ratio_right_over_left` es únicamente una relación de tamaños aparentes y no una medida absoluta de profundidad; las causas físicas exactas de eventuales rechazos con dos manos y la ausencia de parpadeo con **`Contrato: 132 float32`** quedan pendientes de comprobación física rápida por el propietario; la idoneidad lingüística final del contrato queda sujeta a validación con `ESP01` y al vocabulario LSEC (~10–15 señas).
-- **Compuerta Temprana 3.1:** intacta (`G31-01`–`G31-07`, sin datasets LSEC, sin capturas ni cambios en Supabase).
-- **Pruebas verificadas en Prompt 09.2:** `65/65` Vitest (10 archivos), `7/7` Playwright con `.env.local` (`17.4 s`), `7/7` Playwright sin Supabase, `typecheck`, `lint`, `format:check`, `build` y `npm audit` / `npm audit --omit=dev` (**0 vulnerabilidades**).
-- **Próximo paso propuesto:** tras comprobación física rápida del indicador **`Contrato: 132 float32`** y aprobación humana final de la Fase 2, iniciar la **Compuerta Temprana 3.1** (auditoría de fuentes/licencias LSEC, validación lingüística con `ESP01` y controles LOPDP).
+- **Limitaciones:** no captura rostro, expresiones faciales ni ubicación respecto al cuerpo (sin Face/Pose Landmarker); `z` intramanual es profundidad relativa respecto a la muñeca (no métrica absoluta); `scale_ratio_right_over_left` es únicamente una relación de tamaños aparentes y no una medida absoluta de profundidad; las cifras de la Sección 9.4 son observaciones de una comprobación física puntual y no un benchmark estadístico ni una métrica de clasificación; la idoneidad lingüística final del contrato queda sujeta a validación con `ESP01` y al vocabulario LSEC (~10–15 señas), y la paridad numérica con el futuro extractor en Python queda pendiente para la Fase 4.
+- **Compuerta Temprana 3.1:** intacta y bloqueada (`G31-01`–`G31-07`, sin datasets LSEC, sin capturas ni cambios en Supabase; ver [25_vocabulario_lsec_y_auditoria_datasets.md](25_vocabulario_lsec_y_auditoria_datasets.md)).
+- **Pruebas verificadas en Prompt 09.2 (`1cbcb4a`):** `65/65` Vitest (10 archivos), `7/7` Playwright con `.env.local` (`17.4 s`), `7/7` Playwright sin Supabase, `typecheck`, `lint`, `format:check`, `build` y `npm audit` / `npm audit --omit=dev` (**0 vulnerabilidades**).
+- **Próximo paso:** con la Fase 2 aprobada funcionalmente, completar las aprobaciones humanas, lingüísticas (`ESP01`) y jurídicas (`LOPDP`) pendientes en la **Compuerta Temprana 3.1** ([25_vocabulario_lsec_y_auditoria_datasets.md](25_vocabulario_lsec_y_auditoria_datasets.md)).

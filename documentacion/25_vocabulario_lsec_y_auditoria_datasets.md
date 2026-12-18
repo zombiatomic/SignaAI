@@ -16,9 +16,10 @@ Con base en la verificación técnica automatizada y la comprobación física fi
 - **Entrega 2.2:** detección local de manos mediante MediaPipe `HandLandmarker` (`cfb486d`, `0fad2ed`, `221c564`).
 - **Entrega 2.3 + PROMPT 09.1 + PROMPT 09.2:** extracción y normalización determinista, estabilidad visual y contrato activo **`signa_lsec_features_v2`** de **`132 float32`** (`53b6afa`, `221aca9`, `8c6b6cc`, `1cbcb4a`).
 
-### Validación física registrada del PROMPT 09.2
-- **Resultado:** **6/6 comprobaciones físicas aprobadas** (contrato `132 float32` visible de forma permanente, extracción válida con una mano, dimensión estable con dos manos sin parpadeo, transición limpia al retirar manos, pausa/reanudación correctas y limpieza total al detener la cámara).
-- **Mediciones no realizadas (no inventadas):** contadores de vectores válidos/rechazados (`no medidos`) y motivo frecuente de rechazo (`no comprobado`).
+### Validación física definitiva registrada (PROMPT 09.2 + Complemento al PROMPT 10)
+- **Resultado:** **6/6 comprobaciones físicas aprobadas** (contrato activo `signa_lsec_features_v2` con dimensión `132 float32` visible, extracción válida con una mano, dimensión estable con dos manos con **parpadeo de dimensión solucionado** y **estabilidad visual aprobada**, transición limpia al retirar manos, pausa/reanudación correctas y limpieza total al detener la cámara).
+- **Observaciones cuantitativas de la comprobación física:** `369` vectores válidos y `15` vectores rechazados sobre un total de `384` vectores contabilizados (**tasa de extracción válida observada: `96,09 %`**; **tasa de rechazo observada: `3,91 %`**; **motivo frecuente de rechazo: `DUPLICATE_HANDEDNESS`**).
+  - *Nota de rigor científico:* Estas cifras corresponden exclusivamente a **observaciones de una comprobación física** y **no constituyen un benchmark estadístico ni precisión de reconocimiento de señas**. Asimismo, **no se asume** que los `15` rechazos correspondan exclusivamente a `DUPLICATE_HANDEDNESS`. No se modificaron los umbrales de lateralidad, el extractor, el contrato `v2` ni el estabilizador visual.
 - **Línea base técnica certificada (`1cbcb4a`):** `65/65` pruebas unitarias/estáticas Vitest, `7/7` pruebas Playwright con Supabase, `7/7` pruebas Playwright sin Supabase, `0` vulnerabilidades en `npm audit` y `npm audit --omit=dev`, contrato activo `signa_lsec_features_v2` (`132 float32`).
 - **Pendientes explícitos heredados a Fases 3 y 4:** adecuación lingüística del contrato `v2` con el vocabulario LSEC aprobado por `ESP01` y verificación de paridad numérica con el futuro extractor espejo en Python ($\le 10^{-5}$).
 
