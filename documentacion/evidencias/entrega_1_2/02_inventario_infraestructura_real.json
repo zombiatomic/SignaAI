@@ -1,0 +1,73 @@
+{
+  "project_name": "signa-ai-dev",
+  "project_ref": "evlyjvhsvrngvrfefvfm",
+  "region": "us-west-2",
+  "postgres_version": "17.12.0.009",
+  "postgrest_version": "17.2",
+  "supabase_cli_version": "3.7.0",
+  "migrations_synchronized": 8,
+  "tables_count": 21,
+  "tables_rls_enabled": 21,
+  "rls_policies_public": 57,
+  "pk_constraints": 21,
+  "fk_constraints": 36,
+  "unique_constraints": 10,
+  "check_constraints": 85,
+  "indexes_public": 62,
+  "triggers_count": 16,
+  "private_signa_exists": true,
+  "private_signa_functions_count": 23,
+  "public_rpcs": [
+    "admin_activar_modelo",
+    "admin_actualizar_rol_usuario",
+    "admin_atender_solicitud_arco",
+    "admin_cambiar_estado_cuenta",
+    "admin_congelar_dataset",
+    "admin_revocar_participante_muestras",
+    "admin_rollback_modelo",
+    "especialista_validar_muestra",
+    "staff_listar_catalogo_senas",
+    "staff_listar_recursos_educativos",
+    "staff_listar_versiones_modelo"
+  ],
+  "views": [
+    { "name": "v_catalogo_senas_publico", "security_invoker": true },
+    { "name": "v_modelo_activo_publico", "security_invoker": true },
+    { "name": "v_recursos_educativos_publicos", "security_invoker": true }
+  ],
+  "roles_seed": [
+    { "id": 1, "codigo": "APR01", "nombre": "Aprendiz" },
+    { "id": 2, "codigo": "ESP01", "nombre": "Especialista en LSEC" },
+    { "id": 3, "codigo": "ADM01", "nombre": "Administrador" }
+  ],
+  "storage_buckets": [
+    {
+      "id": "modelos-ia",
+      "public": false,
+      "file_size_limit": 5242880,
+      "allowed_mime_types": ["application/octet-stream", "application/json"]
+    },
+    {
+      "id": "muestras-privadas",
+      "public": false,
+      "file_size_limit": 5242880,
+      "allowed_mime_types": ["image/png", "image/jpeg", "image/webp"]
+    },
+    {
+      "id": "recursos-educativos",
+      "public": false,
+      "file_size_limit": 2097152,
+      "allowed_mime_types": ["image/png", "image/jpeg", "image/webp"]
+    },
+    {
+      "id": "recursos-pendientes",
+      "public": false,
+      "file_size_limit": 2097152,
+      "allowed_mime_types": ["image/png", "image/jpeg", "image/webp"]
+    }
+  ],
+  "storage_policies_count": 12,
+  "storage_update_policies_count": 0,
+  "gate31_capture_enabled": false,
+  "gate31_prosrc": "SELECT false;"
+}

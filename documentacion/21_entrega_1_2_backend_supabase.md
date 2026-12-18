@@ -2,8 +2,8 @@
 
 **Proyecto:** Signa AI – *Conectando personas, eliminando barreras.*  
 **Fase / Entrega:** Fase 1 – Fundaciones del Sistema · Entrega 1.2  
-**Línea base de partida:** Commit `526873f`  
-**Estado real de la entrega:** **Implementada parcialmente – Pendiente de validación real en Supabase** *(migraciones SQL, políticas RLS/Storage, servicios TypeScript y suites de prueba construidos y verificados localmente; ejecución real de migraciones y pruebas negativas contra instancia PostgreSQL/Supabase pendiente de creación y confirmación del proyecto remoto gratuito de desarrollo/pruebas).*
+**Línea base de partida:** Commit `526873f` *(validación real ejecutada sobre `871383d`)*  
+**Estado real de la entrega:** **Validada en Supabase real (`signa-ai-dev`, PostgreSQL 17.12) – Pendiente de resolución controlada de dependencias (`T1.2-03`) y aprobación humana** *(8 migraciones sincronizadas `000100`–`000750`, 21 tablas con RLS activo, 4 buckets privados sin SVG, 9/9 pruebas reales multi-rol, `negative_rls_checks.sql`, 43/43 Vitest y 5/5 Playwright con y sin configuración Supabase; evidencias en [documentacion/evidencias/entrega_1_2/](evidencias/entrega_1_2/01_migraciones_y_sql07.md)).*
 
 ---
 
@@ -121,6 +121,7 @@ Al contrastar [08_modelo_datos.md](08_modelo_datos.md) con [10_estrategia_inteli
 | **SQL-04** | Se restringió `GRANT SELECT` por columna tanto para `anon` como para `authenticated` en `versiones_modelo`, `catalogo_senas` y `recursos_educativos` (bloqueando que `APR01` lea `registrado_por`, `hiperparametros_json`, `semilla_aleatoria`, `validada_por` o `creado_por`), conservando las 3 vistas `security_invoker = true` y añadiendo 3 RPCs de lectura exclusiva para `ESP01`/`ADM01` (`staff_listar_catalogo_senas`, `staff_listar_recursos_educativos`, `staff_listar_versiones_modelo`). |
 | **SQL-05** | Se definió `manifiesto_clases_json -> 'umbral_entropia'` como fuente canónica con `CHECK` de rango `[0, 10]` y restricción de igualdad exacta frente a `hiperparametros_json -> 'umbral_entropia'`, sincronizada con `extractEntropyThreshold`. |
 | **SQL-06** | Se añadió `trg_recursos_educativos_guard` (impide eliminar recursos `publicado = true`, alterar su `ruta_storage` o despublicarlos sin `ADM01`), se bloqueó `DELETE` físico en `versiones_modelo` (`MODELO_NO_ELIMINABLE_RN18`) y se endurecieron `0005` y `0006` para bloquear sustitución `DELETE` + `INSERT` en recursos publicados y modelos `activo_produccion` o `archivado`. |
+| **SQL-07** | **Hallazgo runtime en PostgreSQL 17 (`ERROR 42883`):** `pg_catalog.nullif(...)` en `private_signa.fn_guard_perfiles_usuarios()` bloqueaba `UPDATE` sobre `perfiles_usuarios` porque `NULLIF` es una expresión SQL reservada y no una función de `pg_catalog`. Corregido mediante migración *forward-only* [20261217000750_fix_nullif_perfiles_guard.sql](../supabase/migrations/20261217000750_fix_nullif_perfiles_guard.sql) (commit `871383d`), preservando `SECURITY DEFINER`, `search_path = ''`, propietario `postgres` y ACL `postgres=X/postgres`, más prueba estática anti-regresión y prueba funcional real de `UPDATE`. |
 
 ---
 
@@ -234,16 +235,18 @@ Al ejecutar `npm audit --json`: **0 vulnerabilidades en producción** (20 depend
 | **Formato** | `npm run format:check` | **Aprobada (100%)** | Consistencia Prettier. |
 | **Pruebas unitarias frontend (regresión)** | `npm run test` (5 archivos base) | **Aprobada (24/24)** | Preservación íntegra de vistas, privacidad, tema y bloqueo de 8 rutas protegidas. |
 | **Pruebas unitarias servicios backend (mocks)** | `src/tests/SupabaseServices.test.ts` | **Aprobada (10/10)** | Validación de env, rechazo de `service_role`/secretos, degradación `NOT_CONFIGURED`, rutas Storage, rechazo SVG y magic bytes. *No valida RLS en vivo.* |
-| **Auditoría estática de migraciones SQL** | `tests/supabase/migrations_static.test.ts` | **Aprobada (8/8)** | Presencia de 7 migraciones no destructivas, 21 tablas, `ENABLE RLS`, `search_path = ''`, controles `SQL-01` a `SQL-06`, 4 buckets privados sin SVG y 0 secretos en `src/`. *No demuestra por sí sola ejecución real de PostgreSQL/RLS.* |
-| **Build de producción** | `npm run build` | **Aprobada** (`JS 376.19 kB`, `CSS 42.96 kB`) | Empaquetado limpio sin secretos ni dependencias no autorizadas. |
-| **Regresión navegador real + `axe-core`** | `npm run test:e2e` | **Aprobada (5/5 suites)** | 0 desbordamiento (`360–1440 px`), 0 violaciones `axe-core`, 8/8 rutas protegidas bloqueadas, 0 llamadas a cámara, 0 peticiones externas. |
-| **Integración y seguridad real RLS en Supabase** | `npm run test:supabase` (`tests/supabase/rls_integration.test.ts`) + `negative_rls_checks.sql` | **Pendiente / Omitida (9/9 skipped)** | **Requiere proyecto remoto gratuito Supabase `signa-ai-dev` vinculado y migraciones aplicadas.** Hasta ejecutar estas pruebas en vivo, **no se declaran validadas las políticas RLS**. |
+| **Auditoría estática de migraciones SQL** | `tests/supabase/migrations_static.test.ts` | **Aprobada (9/9)** | Presencia de 8 migraciones no destructivas (7 base + hotfix `000750`), 21 tablas, `ENABLE RLS`, `search_path = ''`, controles `SQL-01`–`SQL-07`, 4 buckets privados sin SVG y 0 secretos en `src/`. |
+| **Build de producción** | `npm run build` | **Aprobada** (`JS 376.36 kB`, `CSS 42.96 kB`) | Empaquetado limpio con **0 valores de secretos ni JWT reales** en el bundle. |
+| **Regresión navegador real + `axe-core`** | `npm run test:e2e` (con y sin `.env.local`) | **Aprobada (5/5 con Supabase + 5/5 sin Supabase)** | 0 desbordamiento (`360–1440 px`), 0 violaciones `axe-core`, 8/8 rutas protegidas bloqueadas, 0 cámara/micrófono, 0 peticiones externas no autorizadas. |
+| **Integración y seguridad real RLS en Supabase (`signa-ai-dev`)** | `npm run test:supabase` (`tests/supabase/rls_integration.test.ts`) + `negative_rls_checks.sql` | **Aprobada (9/9 pruebas reales + `negative_rls_checks.sql` exit 0)** | Validación real en PostgreSQL 17.12 con las **6 identidades sintéticas** (`anon`, `APR01-A`, `APR01-B`, `ESP01`, `ADM01`, `suspendido`) usando clave `sb_publishable` y JWT reales, manteniendo Compuerta 3.1 bloqueada (`false`). Evidencias en [evidencias/entrega_1_2/](evidencias/entrega_1_2/03_resultados_pruebas_seguridad_y_limpieza.md). |
 
 ---
 
 ## 9. Limitaciones, Riesgos Pendientes y Estado de Compuerta 3.1
 
-- **Bloqueo principal de cierre completo de Entrega 1.2:** falta crear y confirmar el proyecto Supabase gratuito de desarrollo/pruebas para aplicar `0001`–`0007` y ejecutar las pruebas reales de integración y seguridad RLS (`npm run test:supabase` y `negative_rls_checks.sql`).
-- **Compuerta Temprana 3.1:** todos los ítems (`G31-01`–`G31-07`) conservan exactamente su estado previo (`pendiente`, `verificacion_parcial` o `bloqueado`), reforzado ahora con bloqueo real en backend (`private_signa.is_gate31_capture_enabled() = false`).
+- **Pendiente antes de aprobar Entrega 1.2 / avanzar a Entrega 1.3:** resolución controlada de las vulnerabilidades en `devDependencies` de `vitest@3.2.7` (**`T1.2-03`**, sin `--force`) y aprobación humana formal.
+- **Escenarios de investigación bloqueados por Compuerta 3.1:** los flujos completos que requieren capturar e insertar muestras aprobadas (`muestras_entrenamiento` + `dataset_muestras` con firmantes repetidos o captura post-revocación) permanecen pendientes de un entorno desechable aislado porque la Compuerta 3.1 se mantuvo estrictamente bloqueada (`SELECT false;`) en `signa-ai-dev`. Sus claves foráneas, triggers y restricciones fueron verificados en PostgreSQL 17.
+- **Cuenta administrativa sintética retenida por integridad:** tras la limpieza controlada (`0` sesiones, `0` objetos Storage, `0` catálogo/mensajes/muestras), permanece `1` fila de `auditoria_administrativa` y `1` cuenta `ADM01` sintética bloqueada (`banned_until = '2099-01-01'`, contraseña vacía) por `ON DELETE RESTRICT` y `ULTIMO_ADMIN_PROTEGIDO`; se sustituirá de forma segura cuando se cree el primer `ADM01` institucional.
+- **Compuerta Temprana 3.1:** todos los ítems (`G31-01`–`G31-07`) conservan exactamente su estado previo (`pendiente`, `verificacion_parcial` o `bloqueado`), verificada como `false` en PostgreSQL 17.
 - **LOPDP y WCAG 2.2 AA:** no se declara cumplimiento definitivo de la LOPDP ni conformidad definitiva WCAG 2.2 AA.
-- **No iniciado:** Entrega 1.3 (flujos definitivos de Auth y desbloqueo de rutas protegidas), cámara, MediaPipe, ONNX Runtime Web, datasets y entrenamiento.
+- **No iniciado:** Entrega 1.3 (flujos definitivos de Auth y desbloqueo de rutas protegidas), migración opcional `0008` de métricas IA, cámara, MediaPipe, ONNX Runtime Web, datasets y entrenamiento.
