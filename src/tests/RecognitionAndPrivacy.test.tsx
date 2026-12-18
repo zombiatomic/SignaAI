@@ -28,9 +28,17 @@ describe('Página de reconocimiento, modal de privacidad y ausencia de cámara/p
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(getUserMediaSpy).not.toHaveBeenCalled();
 
-    // Verifica estado inicial honesto sin predicciones ficticias ni cámara activa
+    // Verifica estado inicial honesto sin predicciones ficticias ni cámara activa automáticamente
     expect(screen.getByRole('heading', { level: 2, name: /Cámara inactiva/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Activar cámara \(Próximamente\)/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Activar cámara$/i })).toBeEnabled();
+    expect(
+      screen.getByText(
+        /Procesamiento de video local\. Signa AI no graba ni envía las imágenes de tu cámara\./i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/El modelo de reconocimiento de señas todavía no está integrado\./i),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Sin detección activa/i)).toBeInTheDocument();
     expect(screen.getByText(/No disponible aún/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Confirmar y agregar al mensaje/i })).toBeDisabled();
