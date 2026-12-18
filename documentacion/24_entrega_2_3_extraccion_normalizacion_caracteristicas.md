@@ -2,8 +2,8 @@
 
 **Proyecto:** Signa AI – *Conectando personas, eliminando barreras.*  
 **Título académico oficial:** *Desarrollo de una aplicación inteligente para el reconocimiento de señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) mediante visión artificial y aprendizaje automático.*  
-**Línea base de partida:** Commit `0fad2ed` *(aprobación física del Prompt 08 registrada en `221c564`)*  
-**Estado:** **Implementación técnica y pruebas automatizadas completadas – Pendiente de aprobación humana, validación física incremental y validación lingüística posterior con el vocabulario LSEC aprobado.**
+**Línea base de partida:** Commit `0fad2ed` *(aprobación física del Prompt 08 en `221c564`; Entrega 2.3 base en `53b6afa`/`221aca9`; estabilización y revisión científica Z en Prompt 09.1)*  
+**Estado:** **Estabilidad de extracción implementada (`64/64` Vitest, `7/7` Playwright con y sin Supabase) – Contrato de características (`v1` vs. propuesta `v2`) pendiente de revisión humana final y validación lingüística posterior.**
 
 ---
 
@@ -86,8 +86,54 @@ Se creó [feature_extraction_reference_v1.json](file:///c:/proyectos/SignaAI/tes
 
 ---
 
-## 8. Limitaciones Científicas y Próximos Pasos
+## 8. Validación Física (7/7), Diagnóstico de Intermitencia y Estabilización Visual (Prompt 09.1)
 
-- **Limitaciones:** no captura expresiones faciales ni ubicación respecto al rostro o torso (sin Face/Pose Landmarker); `z` es profundidad relativa y no métrica absoluta (puede afectarse bajo perspectiva extrema u oclusiones severas); la idoneidad lingüística definitiva de la lateralidad y de las 133 variables frente a ~10–15 señas de LSEC queda **pendiente de validación con `ESP01`** y evaluación experimental en Fase 4.
+### 8.1 Resultados de la comprobación física del Prompt 09
+El propietario verificó localmente la Entrega 2.3 aprobando **7/7 comprobaciones**: cámara y landmarks operativos, extracción válida con una mano, extracción de `133 float32` con dos manos, limpieza del vector al retirar las manos, limpieza al detener la cámara y ausencia de predicciones ficticias *(tiempo de extracción físico: no medido)*.
+
+- **Observación reportada:** al mostrar dos manos, el indicador de dimensión alternaba intermitentemente entre `133 float32` y `—`, generando un efecto de parpadeo.
+
+### 8.2 Diagnóstico técnico de la intermitencia
+1. **Causa confirmada en interfaz (`useHandLandmarkerLoop.ts` + `RecognitionResult.tsx`):**
+   - Anteriormente, la dimensión mostrada (`featureTelemetry.dimension`) dependía de la validez instantánea del último fotograma (`133` si válido, `null` → `—` si rechazado), y el hook disparaba una actualización inmediata de React ante cualquier cambio `valid ↔ rejected` de un solo fotograma.
+2. **Hipótesis técnicas candidatas en detección de dos manos (pendientes de confirmación física mediante contadores agregados):**
+   - `DUPLICATE_HANDEDNESS`: al presentar dos manos juntas o rotadas, MediaPipe Hand Landmarker puede etiquetar puntualmente ambas manos con la misma lateralidad (`Right + Right` o `Left + Left`) durante 1–2 fotogramas, lo que `featureExtractor.ts` rechaza de forma determinista.
+   - `AMBIGUOUS_HANDEDNESS`: caída momentánea de `handednessScore < 0.5` o `Unknown`.
+   - Pérdida puntual de landmarks (oclusión breve) o `DEGENERATE_SCALE`.
+   - **No se afirma cuál hipótesis física predominó** hasta observar los contadores agregados en memoria incorporados en `RecognitionResult.tsx` (`Válidos`, `Rechazados` y `Motivo frecuente`, sin coordenadas ni datos personales).
+
+### 8.3 Corrección visual e integridad estricta de datos
+- **Separación permanente en UI:** el bloque de contrato muestra siempre **`133 float32`** obtenido directamente de `FEATURE_CONTRACT_V1.dimension` (`featureContract.v1.json`).
+- **Estabilizador visual puro ([extractionVisualStabilizer.ts](file:///c:/proyectos/SignaAI/src/features/recognition/vision/extractionVisualStabilizer.ts)):** aplica una ventana deslizante corta (`instabilityWindowMs = 350 ms`, `invalidConfirmMs = 350 ms`, `noHandsGraceMs = 180 ms`, `stableRecoveryFrames = 3`) — equivalente a ~6–10 fotogramas a 17–30 FPS — mostrando cinco estados claros: **«Cámara desactivada»**, **«En espera de manos»**, **«Vector válido»**, **«Detección inestable»** y **«Entrada temporalmente no válida»**.
+- **Integridad de datos garantizada:** la estabilización es **exclusivamente visual**. Ante cualquier fotograma inválido, `latestFeatureVectorRef.current` se invalida **de inmediato** a `null` (cero reutilización de vectores obsoletos, cero suavizado de coordenadas). Pausar, detener, desmontar o revocar privacidad limpia inmediatamente vector, estado visual y contadores.
+
+---
+
+## 9. Revisión Científica de la Coordenada Z y Alternativas para el Contrato (`v1` → Propuesta `v2`)
+
+### 9.1 Hallazgo verificado en documentación oficial de MediaPipe Hand Landmarker
+Según la documentación oficial de Google MediaPipe Hand Landmarker (`ai.google.dev` / especificación de `hand_landmarks` y `hand_world_landmarks`):
+- En `hand_landmarks`, `x` e `y` están normalizados a `[0.0, 1.0]` por ancho y alto de imagen, mientras que **`z` representa la profundidad del landmark tomando la muñeca de cada mano como origen (`z_0 ≈ 0`)**, con escala aproximada a `x`.
+- **Consecuencia científica directa:**
+  - **Dentro de cada mano (`u_i.z`):** la coordenada `z` **sí es válida y útil** (describe si los dedos apuntan hacia la cámara o hacia atrás respecto a la propia muñeca).
+  - **Entre dos manos independientes (`delta_wrist_z` y componente Z en `wrist_distance_norm`):** como MediaPipe estima cada mano sobre su propio recorte con `z_0 ≈ 0` independiente, restar `p_{0,R}.z - p_{0,L}.z` **no mide la separación física real en profundidad entre ambas manos**, sino ruido residual cercano a cero. Incluir `delta_wrist_z` dentro de `wrist_distance_norm` mezcla separación real 2D `(dx, dy)` con ruido sin significado físico.
+  - Por el contrario, **`scale_ratio_right_over_left = s_R / (s_L + ε)`** sí constituye una aproximación monocular geométricamente válida de qué mano está más cerca de la cámara por efecto de perspectiva.
+
+### 9.2 Alternativas evaluadas *(contrato `v1` conservado sin cambios hasta aprobación humana)*
+
+| Alternativa | Versión / Dimensión | Bloque inter-manual | Ventajas y análisis de redundancia | Impacto TS / Python |
+| :--- | :---: | :--- | :--- | :--- |
+| **Alternativa A *(Recomendada)*** | `signa_lsec_features_v2` · **`132 float32`** | `delta_wrist_x`, `delta_wrist_y`, `wrist_distance_xy_norm` ($\sqrt{\Delta x^2 + \Delta y^2}/\bar{s}$), `scale_ratio` (`4` vars) | Elimina la única variable científicamente inválida (`delta_wrist_z`) y corrige `wrist_distance` al plano 2D X–Y. Aunque `d_xy` es derivable de `(dx, dy)`, facilita cortes ortogonales en `RandomForest` sin inflar dimensión (verificable en ablación Fase 4). | Cambio mínimo y determinista en JSON, `featureExtractor.ts`, fixtures y futuro extractor Python. |
+| **Alternativa B** | `signa_lsec_features_v2b` · **`133 float32`** | Reemplazar `delta_wrist_z` por ángulo relativo 2D de orientación entre palmas ($\cos\theta$ entre `0→9` de ambas manos) + `wrist_distance_xy_norm` | Conserva 133 solo con una variable geométricamente válida; añade señal de alineación bimanual, aunque incrementa ligeramente la complejidad antes de validar qué señas bimanuales entran en el vocabulario. | Requiere definir fórmula de coseno 2D y casos de referencia adicionales. |
+| **Alternativa C** | `signa_lsec_features_v2c` · **`131 float32`** | Solo `delta_wrist_x`, `delta_wrist_y`, `scale_ratio` (`3` vars) | Elimina completamente cualquier redundancia algebraica (`d_xy`); óptima para `SVC(RBF)`/`MLP`, aunque `RandomForest` puede requerir más divisiones para aproximar distancias radiales. | Cambio mínimo; requiere confirmar en Fase 4 que RF no pierda desempeño. |
+
+> **Decisión pendiente:** No se modifica `featureContract.v1.json` (`133 float32`) ni los fixtures en esta entrega. Se recomienda aprobar la **Alternativa A (`signa_lsec_features_v2`, `132 float32`)** antes de iniciar la captura de datos de Fase 3 o implementar el espejo Python en Fase 4.
+
+---
+
+## 10. Limitaciones Científicas y Próximos Pasos
+
+- **Limitaciones:** no captura rostro, expresiones faciales ni ubicación respecto al cuerpo (sin Face/Pose Landmarker); `z` es profundidad relativa por mano (no métrica absoluta); las causas físicas exactas de los rechazos intermitentes con dos manos quedan pendientes de lectura en pantalla mediante los nuevos contadores agregados; la idoneidad lingüística final del contrato queda sujeta a validación con `ESP01` y al vocabulario LSEC (~10–15 señas).
 - **Compuerta Temprana 3.1:** intacta (`G31-01`–`G31-07`, sin datasets LSEC, sin capturas ni cambios en Supabase).
-- **Próximo paso propuesto:** tras aprobación humana de la Fase 2 completa (`2.1`–`2.3`), iniciar la **Compuerta Temprana 3.1** (auditoría de fuentes/licencias LSEC, validación lingüística del subconjunto ~10–15 señas con `ESP01` y validaciones LOPDP) antes de cualquier captura o descarga de datos.
+- **Pruebas verificadas en Prompt 09.1:** `64/64` Vitest (10 archivos, incluyendo `ExtractionStability.test.tsx`), `7/7` Playwright con `.env.local`, `7/7` Playwright sin Supabase, `typecheck`, `lint`, `format:check`, `build` y `npm audit` (**0 vulnerabilidades**).
+- **Próximo paso propuesto:** tras confirmación física de la estabilidad visual (y lectura del motivo frecuente de rechazo si aparece) y decisión humana sobre el contrato (`Alternativa A – 132 float32` vs. `v1`/`B`/`C`), cerrar formalmente la Fase 2 e iniciar la **Compuerta Temprana 3.1**.

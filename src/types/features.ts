@@ -14,6 +14,20 @@ export type FeatureRejectionReason =
 
 export type FeatureExtractionStatus = 'idle' | 'valid' | 'rejected';
 
+export type FeatureVisualStatus =
+  'camera_off' | 'waiting_hands' | 'valid' | 'unstable' | 'temporarily_invalid';
+
+export interface FeatureDiagnosticCounters {
+  /** Total de fotogramas evaluados durante la sesión activa de cámara (solo conteo agregado). */
+  framesProcessed: number;
+  /** Cantidad de fotogramas que produjeron un vector técnicamente válido. */
+  validVectors: number;
+  /** Cantidad de fotogramas rechazados (excluyendo ausencia total de manos o incluyendo según motivo). */
+  rejectedVectors: number;
+  /** Conteo agregado por motivo técnico de rechazo (sin coordenadas ni datos personales). */
+  rejectionCounts: Partial<Record<FeatureRejectionReason, number>>;
+}
+
 export interface FrameDimensions {
   width: number;
   height: number;
@@ -75,11 +89,19 @@ export type FeatureExtractionResult =
   ValidFeatureExtractionResult | RejectedFeatureExtractionResult;
 
 export interface FeatureExtractionTelemetry {
+  /** Estado técnico instantáneo del último fotograma (sin suavizado ni reutilización). */
   status: FeatureExtractionStatus;
+  /** Estado visual estabilizado para evitar parpadeo en la interfaz. */
+  visualStatus: FeatureVisualStatus;
+  /** Indica en tiempo real si existe un vector técnicamente válido en memoria ahora mismo. */
+  hasValidVectorNow: boolean;
   schemaVersion: FeatureSchemaVersion;
-  dimension: number | null;
+  /** Dimensión fija definida por el contrato versionado (permanente, independiente de la validez instantánea). */
+  contractDimension: 133;
   hasLeft: boolean;
   hasRight: boolean;
   rejectionReason: FeatureRejectionReason | null;
   lastExtractionTimeMs: number | null;
+  /** Contadores agregados en memoria para diagnosticar causas reales de rechazo sin almacenar datos personales. */
+  diagnostics: FeatureDiagnosticCounters;
 }

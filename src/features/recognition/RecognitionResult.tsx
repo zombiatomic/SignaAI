@@ -1,6 +1,12 @@
 import { AlertTriangle, Check, Cpu, HelpCircle, Sparkles, XCircle } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui';
-import type { FeatureExtractionTelemetry } from '@/types/features';
+import { FEATURE_VECTOR_DIMENSION } from '@/features/recognition/vision/featureExtractor';
+import type {
+  FeatureDiagnosticCounters,
+  FeatureExtractionTelemetry,
+  FeatureRejectionReason,
+  FeatureVisualStatus,
+} from '@/types/features';
 import type { RecognitionDisplayState } from '@/types/recognition';
 import { ConfidenceIndicator } from './ConfidenceIndicator';
 
@@ -9,10 +15,29 @@ export interface RecognitionResultProps {
   featureTelemetry?: FeatureExtractionTelemetry;
 }
 
-function getFeatureStatusLabel(telemetry: FeatureExtractionTelemetry): string {
-  if (telemetry.status === 'valid') return 'Vector válido (memoria local)';
-  if (telemetry.status === 'rejected') return 'Fotograma descartado';
-  return 'En espera de manos válidas';
+const VISUAL_STATUS_LABELS: Record<FeatureVisualStatus, string> = {
+  camera_off: 'Cámara desactivada',
+  waiting_hands: 'En espera de manos',
+  valid: 'Vector válido',
+  unstable: 'Detección inestable',
+  temporarily_invalid: 'Entrada temporalmente no válida',
+};
+
+function getTopRejectionReason(
+  diagnostics: FeatureDiagnosticCounters,
+): { reason: FeatureRejectionReason; count: number } | null {
+  let topReason: FeatureRejectionReason | null = null;
+  let topCount = 0;
+
+  for (const [reason, count] of Object.entries(diagnostics.rejectionCounts)) {
+    if (reason === 'NO_HANDS_DETECTED') continue;
+    if (typeof count === 'number' && count > topCount) {
+      topReason = reason as FeatureRejectionReason;
+      topCount = count;
+    }
+  }
+
+  return topReason ? { reason: topReason, count: topCount } : null;
 }
 
 /**
@@ -71,21 +96,19 @@ export function RecognitionResult({ state, featureTelemetry }: RecognitionResult
               </span>
               <span
                 data-testid="feature-extraction-status"
-                className="font-medium text-[var(--signa-text-muted)]"
+                className="font-medium text-[var(--signa-text-primary)]"
               >
-                {getFeatureStatusLabel(featureTelemetry)}
+                {VISUAL_STATUS_LABELS[featureTelemetry.visualStatus]}
               </span>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--signa-text-muted)]">
               <span>
-                Dimensión:{' '}
+                Contrato:{' '}
                 <strong
                   data-testid="feature-vector-dimension"
                   className="text-[var(--signa-text-primary)]"
                 >
-                  {featureTelemetry.dimension !== null
-                    ? `${featureTelemetry.dimension} float32`
-                    : '—'}
+                  {featureTelemetry.contractDimension ?? FEATURE_VECTOR_DIMENSION} float32
                 </strong>
               </span>
               <span>
@@ -100,6 +123,28 @@ export function RecognitionResult({ state, featureTelemetry }: RecognitionResult
                 </strong>
               </span>
             </div>
+
+            {featureTelemetry.diagnostics.framesProcessed > 0 && (
+              <div
+                data-testid="feature-diagnostics-summary"
+                className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--signa-border)] pt-2 text-[11px] text-[var(--signa-text-muted)]"
+              >
+                <span>
+                  Válidos: <strong>{featureTelemetry.diagnostics.validVectors}</strong>
+                </span>
+                <span>
+                  Rechazados: <strong>{featureTelemetry.diagnostics.rejectedVectors}</strong>
+                </span>
+                {(() => {
+                  const topRejection = getTopRejectionReason(featureTelemetry.diagnostics);
+                  return topRejection ? (
+                    <span>
+                      Motivo frecuente: <code>{topRejection.reason}</code> ({topRejection.count})
+                    </span>
+                  ) : null;
+                })()}
+              </div>
+            )}
           </div>
         )}
 
