@@ -71,12 +71,12 @@ function stripSqlComments(sql: string): string {
 }
 
 describe('Auditoría estática de migraciones SQL (no sustituye ejecución real en PostgreSQL)', () => {
-  it('contiene exactamente las 7 migraciones ordenadas sin SQL destructivo (DROP TABLE / TRUNCATE)', () => {
+  it('contiene exactamente las 8 migraciones ordenadas (7 base + hotfix SQL-07) sin SQL destructivo', () => {
     const files = readdirSync(MIGRATIONS_DIR)
       .filter((file) => file.endsWith('.sql'))
       .sort();
 
-    expect(files).toHaveLength(7);
+    expect(files).toHaveLength(8);
     expect(files[0]).toMatch(/extensions_and_types\.sql$/);
     expect(files[1]).toMatch(/tables_and_relations\.sql$/);
     expect(files[2]).toMatch(/constraints_and_indexes\.sql$/);
@@ -84,6 +84,7 @@ describe('Auditoría estática de migraciones SQL (no sustituye ejecución real 
     expect(files[4]).toMatch(/rls_policies\.sql$/);
     expect(files[5]).toMatch(/storage_buckets_and_policies\.sql$/);
     expect(files[6]).toMatch(/seed_technical_catalog\.sql$/);
+    expect(files[7]).toMatch(/20261217000750_fix_nullif_perfiles_guard\.sql$/);
 
     for (const file of files) {
       const content = stripSqlComments(readFileSync(join(MIGRATIONS_DIR, file), 'utf-8'));
@@ -173,6 +174,38 @@ describe('Auditoría estática de migraciones SQL (no sustituye ejecución real 
     expect(fnSql).toContain('RECURSO_PUBLICADO_NO_DELETE');
     expect(fnSql).toContain('MODELO_NO_ELIMINABLE_RN18');
     expect(storageSql).toContain("vm.estado IN ('activo_produccion', 'archivado')");
+  });
+
+  it('previene regresiones SQL-07 (prohíbe pg_catalog.nullif y pg_catalog.coalesce con excepción histórica acotada a 0004)', () => {
+    const files = readdirSync(MIGRATIONS_DIR)
+      .filter((file) => file.endsWith('.sql'))
+      .sort();
+    const historicalException = '20261217000400_functions_and_triggers.sql';
+
+    for (const file of files) {
+      const sql = stripSqlComments(readFileSync(join(MIGRATIONS_DIR, file), 'utf-8'));
+      expect(sql).not.toMatch(/\bpg_catalog\.coalesce\s*\(/i);
+      if (file === historicalException) {
+        // Migración histórica inmutable ya aplicada en remoto; cubierta por el hotfix forward-only 000750
+        continue;
+      }
+      expect(sql).not.toMatch(/\bpg_catalog\.nullif\s*\(/i);
+    }
+
+    const fixSql = stripSqlComments(readMigration('fix_nullif_perfiles_guard.sql'));
+    expect(fixSql).toContain(
+      'CREATE OR REPLACE FUNCTION private_signa.fn_guard_perfiles_usuarios()',
+    );
+    expect(fixSql).toContain('SECURITY DEFINER');
+    expect(fixSql).toContain("SET search_path = ''");
+    expect(fixSql).toContain(
+      "NULLIF(pg_catalog.current_setting('request.jwt.claim.role', true), '')",
+    );
+    expect(fixSql).toContain("NULLIF(pg_catalog.current_setting('request.jwt.claims', true), '')");
+    expect(fixSql).toContain(
+      'REVOKE ALL ON FUNCTION private_signa.fn_guard_perfiles_usuarios() FROM PUBLIC, anon, authenticated;',
+    );
+    expect(fixSql).not.toMatch(/\bcurrent_user\b/i);
   });
 
   it('define 4 buckets privados sin SVG y sin políticas UPDATE de sobreescritura en Storage', () => {
