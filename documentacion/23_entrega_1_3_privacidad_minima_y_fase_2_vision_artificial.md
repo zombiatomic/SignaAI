@@ -2,8 +2,8 @@
 
 **Proyecto:** Signa AI – *Conectando personas, eliminando barreras.*  
 **Título académico oficial:** *Desarrollo de una aplicación inteligente para el reconocimiento de señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) mediante visión artificial y aprendizaje automático.*  
-**Línea base de partida:** Commit `5af62b5`  
-**Estado:** **Implementación y pruebas automatizadas completadas – Pendiente de validación manual con cámara física y aprobación humana.**
+**Línea base de partida:** Commit `5af62b5` *(commits de implementación: `dc26b28`, `cfb486d`, `0fad2ed`)*  
+**Estado:** **APROBADA FORMALMENTE EN SU ALCANCE ACADÉMICO (Prompt 09)** — Validación manual con cámara física completada (**12/12 comprobaciones aprobadas**, observaciones puntuales: `17 FPS` video / `17 FPS` procesamiento, `34.4 ms` y `21.8 ms` por fotograma, detector `GPU`).
 
 ---
 
@@ -104,18 +104,23 @@ Detalle completo en [01_activos_locales_mediapipe_y_regresion.md](evidencias/fas
 
 ---
 
-## 9. Lista de Comprobación Manual con Cámara Física (Pendiente de Ejecución Humana)
+## 9. Validación Manual con Cámara Física (Aprobada – 12/12 Comprobaciones en Prompt 09)
 
-Para validar la detección física real sin almacenar capturas con rostros ni datos personales:
-1. Ejecutar `npm run dev` y abrir `http://localhost:5173`.
-2. Ingresar a **Reconocimiento** (`/reconocimiento`).
-3. Revisar y aceptar el borrador del aviso de privacidad (confirmar que la cámara sigue apagada).
-4. Pulsar **Activar cámara** y conceder permiso de video en el navegador (confirmar que NO se pide micrófono).
-5. Mostrar **una mano** frente a la cámara y comprobar los 21 puntos, las conexiones y el mensaje *"Una mano detectada"*.
-6. Mostrar **dos manos** frente a la cámara y comprobar el render diferenciado de ambas manos y *"Dos manos detectadas"*.
-7. Retirar las manos del encuadre y comprobar que el Canvas se limpia y muestra *"No se detectan manos"*.
-8. Pulsar **Pausar** (confirmar que el indicador físico/LED de cámara se apaga) y luego **Reanudar**.
-9. Pulsar **Detener** y confirmar la liberación inmediata de la cámara.
-10. Verificar que el indicador físico de cámara y el icono del navegador se apaguen completamente.
-11. Activar nuevamente la cámara, cambiar a otra pestaña del navegador y comprobar que la cámara se detiene automáticamente.
-12. Registrar los valores observados en pantalla de `FPS video`, `FPS procesamiento`, `Latencia frame (ms)` y `Detector activo (GPU/CPU)`.
+El propietario ejecutó localmente la comprobación física completa en `localhost`, aprobando las **12/12 verificaciones**:
+1. Apertura en `localhost` y acceso a `/reconocimiento` sin registro: **Aprobado**.
+2. Revisión y aceptación del aviso de privacidad sin activación automática de cámara: **Aprobado**.
+3. Activación voluntaria de cámara (sin solicitud de micrófono): **Aprobado**.
+4. Detección correcta de **una mano** con visualización de 21 landmarks y conexiones: **Aprobado**.
+5. Detección correcta de **dos manos** con 21 landmarks por mano: **Aprobado**.
+6. Seguimiento continuo de movimientos: **Aprobado**.
+7. Desaparición limpia de landmarks al retirar las manos: **Aprobado**.
+8. Pausa, reanudación y detención correctas con apagado del indicador de cámara: **Aprobado**.
+9. Liberación automática de cámara al cambiar de pestaña y repetición del ciclo: **Aprobado**.
+
+### Mediciones puntuales observadas en hardware real
+- **FPS de video observados:** `17 fps`
+- **FPS de procesamiento observados:** `17 fps`
+- **Latencia por fotograma observada:** `34.4 ms` y `21.8 ms` (en dos observaciones puntuales)
+- **Delegate activo confirmado:** `GPU`
+
+> **Nota metodológica y de privacidad:** Estas cifras se registran estrictamente como **observaciones puntuales** en un equipo de desarrollo; **no** constituyen un benchmark estadístico ni representan la latencia total del futuro reconocimiento de señas. La captura original proporcionada por el propietario **no se almacena en el repositorio** debido a que contiene información personal visible.

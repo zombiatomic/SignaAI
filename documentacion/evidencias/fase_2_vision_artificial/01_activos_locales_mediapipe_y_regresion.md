@@ -42,8 +42,13 @@
 
 ---
 
-## 4. Validación Física con Cámara Real
+## 4. Validación Física con Cámara Real (Aprobada en Prompt 09)
 
-- **Estado:** **Pendiente de ejecución manual humana** (el entorno automatizado no tiene acceso a cámara física).
-- **FPS y latencia en cámara física:** `Pendiente de medición humana` según la lista de 12 pasos en [23_entrega_1_3_privacidad_minima_y_fase_2_vision_artificial.md](../../23_entrega_1_3_privacidad_minima_y_fase_2_vision_artificial.md).
+- **Estado:** **Completada y aprobada por el propietario (`12/12` comprobaciones manuales aprobadas).**
+- **Observaciones puntuales registradas en hardware real** *(no benchmark estadístico ni latencia total futura de clasificación)*:
+  - `FPS de video`: `17 fps`
+  - `FPS de procesamiento`: `17 fps`
+  - `Latencia por fotograma`: `34.4 ms` y `21.8 ms` (en dos observaciones)
+  - `Detector activo`: `GPU`
+- **Privacidad de evidencias:** La captura original del propietario no se almacenó en el repositorio por contener información personal visible.
 - **Compuerta Temprana 3.1:** Intacta (`G31-01`–`G31-07`, sin datasets LSEC, sin capturas ni cambios remotos en Supabase).
