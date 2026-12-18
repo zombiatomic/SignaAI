@@ -10,7 +10,7 @@ const SUBSYSTEMS = [
   {
     name: '2. Motor de visión artificial local (Fase 2)',
     detail:
-      'MediaPipe HandLandmarker local en WASM + normalización canónica v1 (133 características).',
+      'MediaPipe HandLandmarker local en WASM + contrato de características v2 (132 float32).',
   },
   {
     name: '3. Motor de inferencia local (Fase 5)',

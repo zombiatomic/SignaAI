@@ -1,0 +1,356 @@
+{
+  "metadata": {
+    "schemaVersion": "signa_lsec_features_v2",
+    "supersedes": "signa_lsec_features_v1",
+    "dimension": 132,
+    "dtype": "float32",
+    "tolerance": 0.00001,
+    "dataOrigin": "SYNTHETIC_GEOMETRIC_ONLY",
+    "warning": "Casos exclusivamente geométricos sintéticos para paridad numérica Python vs TypeScript (contrato v2 de 132 float32). NO proceden de personas reales, NO representan señas LSEC y NO deben incorporarse al dataset de entrenamiento."
+  },
+  "cases": [
+    {
+      "id": "SYN-01_single_left_hand_square",
+      "description": "Una mano izquierda sintética en fotograma 1000x1000 con escala exacta de palma s_L = 0.20 y Z intramanual preservada",
+      "input": {
+        "frameDimensions": { "width": 1000, "height": 1000 },
+        "hands": [
+          {
+            "handIndex": 0,
+            "handedness": "Left",
+            "handednessScore": 0.95,
+            "landmarks": [
+              { "x": 0.2, "y": 0.4, "z": 0.0 },
+              { "x": 0.14, "y": 0.36, "z": -0.02 },
+              { "x": 0.1, "y": 0.32, "z": -0.02 },
+              { "x": 0.08, "y": 0.28, "z": -0.02 },
+              { "x": 0.06, "y": 0.24, "z": -0.02 },
+              { "x": 0.1, "y": 0.2, "z": 0.0 },
+              { "x": 0.1, "y": 0.14, "z": -0.01 },
+              { "x": 0.1, "y": 0.1, "z": -0.01 },
+              { "x": 0.1, "y": 0.06, "z": -0.01 },
+              { "x": 0.2, "y": 0.2, "z": 0.0 },
+              { "x": 0.2, "y": 0.12, "z": -0.01 },
+              { "x": 0.2, "y": 0.08, "z": -0.01 },
+              { "x": 0.2, "y": 0.04, "z": -0.01 },
+              { "x": 0.25, "y": 0.2, "z": 0.0 },
+              { "x": 0.25, "y": 0.14, "z": -0.01 },
+              { "x": 0.25, "y": 0.1, "z": -0.01 },
+              { "x": 0.25, "y": 0.06, "z": -0.01 },
+              { "x": 0.3, "y": 0.2, "z": 0.0 },
+              { "x": 0.3, "y": 0.16, "z": -0.01 },
+              { "x": 0.3, "y": 0.12, "z": -0.01 },
+              { "x": 0.3, "y": 0.08, "z": -0.01 }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "dimension": 132,
+        "presenceMask": { "hasLeft": 1, "hasRight": 0 },
+        "keyIndices": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0,
+          "5": -0.1,
+          "15": -0.5,
+          "16": -1.0,
+          "17": 0.0,
+          "27": 0.0,
+          "28": -1.0,
+          "29": 0.0,
+          "51": 0.5,
+          "52": -1.0,
+          "53": 0.0,
+          "63": 0.0,
+          "125": 0.0,
+          "126": 1.0,
+          "127": 0.0,
+          "128": 0.0,
+          "129": 0.0,
+          "130": 0.0,
+          "131": 0.0
+        }
+      }
+    },
+    {
+      "id": "SYN-02_two_hands_horizontal_xy_no_delta_z",
+      "description": "Dos manos sintéticas (Left x=0.20 z=0.00, Right x=0.70 z=0.04, orden invertido) confirmando que wrist_distance_xy_norm = 2.5 ignora la diferencia en Z de muñecas",
+      "input": {
+        "frameDimensions": { "width": 1000, "height": 1000 },
+        "hands": [
+          {
+            "handIndex": 0,
+            "handedness": "Right",
+            "handednessScore": 0.92,
+            "landmarks": [
+              { "x": 0.7, "y": 0.4, "z": 0.04 },
+              { "x": 0.64, "y": 0.36, "z": 0.02 },
+              { "x": 0.6, "y": 0.32, "z": 0.02 },
+              { "x": 0.58, "y": 0.28, "z": 0.02 },
+              { "x": 0.56, "y": 0.24, "z": 0.02 },
+              { "x": 0.6, "y": 0.2, "z": 0.04 },
+              { "x": 0.6, "y": 0.14, "z": 0.03 },
+              { "x": 0.6, "y": 0.1, "z": 0.03 },
+              { "x": 0.6, "y": 0.06, "z": 0.03 },
+              { "x": 0.7, "y": 0.2, "z": 0.04 },
+              { "x": 0.7, "y": 0.12, "z": 0.03 },
+              { "x": 0.7, "y": 0.08, "z": 0.03 },
+              { "x": 0.7, "y": 0.04, "z": 0.03 },
+              { "x": 0.75, "y": 0.2, "z": 0.04 },
+              { "x": 0.75, "y": 0.14, "z": 0.03 },
+              { "x": 0.75, "y": 0.1, "z": 0.03 },
+              { "x": 0.75, "y": 0.06, "z": 0.03 },
+              { "x": 0.8, "y": 0.2, "z": 0.04 },
+              { "x": 0.8, "y": 0.16, "z": 0.03 },
+              { "x": 0.8, "y": 0.12, "z": 0.03 },
+              { "x": 0.8, "y": 0.08, "z": 0.03 }
+            ]
+          },
+          {
+            "handIndex": 1,
+            "handedness": "Left",
+            "handednessScore": 0.94,
+            "landmarks": [
+              { "x": 0.2, "y": 0.4, "z": 0.0 },
+              { "x": 0.14, "y": 0.36, "z": -0.02 },
+              { "x": 0.1, "y": 0.32, "z": -0.02 },
+              { "x": 0.08, "y": 0.28, "z": -0.02 },
+              { "x": 0.06, "y": 0.24, "z": -0.02 },
+              { "x": 0.1, "y": 0.2, "z": 0.0 },
+              { "x": 0.1, "y": 0.14, "z": -0.01 },
+              { "x": 0.1, "y": 0.1, "z": -0.01 },
+              { "x": 0.1, "y": 0.06, "z": -0.01 },
+              { "x": 0.2, "y": 0.2, "z": 0.0 },
+              { "x": 0.2, "y": 0.12, "z": -0.01 },
+              { "x": 0.2, "y": 0.08, "z": -0.01 },
+              { "x": 0.2, "y": 0.04, "z": -0.01 },
+              { "x": 0.25, "y": 0.2, "z": 0.0 },
+              { "x": 0.25, "y": 0.14, "z": -0.01 },
+              { "x": 0.25, "y": 0.1, "z": -0.01 },
+              { "x": 0.25, "y": 0.06, "z": -0.01 },
+              { "x": 0.3, "y": 0.2, "z": 0.0 },
+              { "x": 0.3, "y": 0.16, "z": -0.01 },
+              { "x": 0.3, "y": 0.12, "z": -0.01 },
+              { "x": 0.3, "y": 0.08, "z": -0.01 }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "dimension": 132,
+        "presenceMask": { "hasLeft": 1, "hasRight": 1 },
+        "keyIndices": {
+          "5": -0.1,
+          "27": 0.0,
+          "28": -1.0,
+          "68": -0.1,
+          "90": 0.0,
+          "91": -1.0,
+          "126": 1.0,
+          "127": 1.0,
+          "128": 2.5,
+          "129": 0.0,
+          "130": 2.5,
+          "131": 0.999995
+        }
+      }
+    },
+    {
+      "id": "SYN-02B_two_hands_diagonal_3_4_5_no_double_norm",
+      "description": "Dos manos en triángulo pitagórico X-Y (dx_raw=0.30, dy_raw=0.40, s_bar=0.20 -> dx=1.5, dy=2.0, d_xy=2.5 exacto sin doble normalización ni contaminación por z)",
+      "input": {
+        "frameDimensions": { "width": 1000, "height": 1000 },
+        "hands": [
+          {
+            "handIndex": 0,
+            "handedness": "Left",
+            "handednessScore": 0.94,
+            "landmarks": [
+              { "x": 0.2, "y": 0.4, "z": -0.35 },
+              { "x": 0.14, "y": 0.36, "z": -0.37 },
+              { "x": 0.1, "y": 0.32, "z": -0.37 },
+              { "x": 0.08, "y": 0.28, "z": -0.37 },
+              { "x": 0.06, "y": 0.24, "z": -0.37 },
+              { "x": 0.1, "y": 0.2, "z": -0.35 },
+              { "x": 0.1, "y": 0.14, "z": -0.36 },
+              { "x": 0.1, "y": 0.1, "z": -0.36 },
+              { "x": 0.1, "y": 0.06, "z": -0.36 },
+              { "x": 0.2, "y": 0.2, "z": -0.35 },
+              { "x": 0.2, "y": 0.12, "z": -0.36 },
+              { "x": 0.2, "y": 0.08, "z": -0.36 },
+              { "x": 0.2, "y": 0.04, "z": -0.36 },
+              { "x": 0.25, "y": 0.2, "z": -0.35 },
+              { "x": 0.25, "y": 0.14, "z": -0.36 },
+              { "x": 0.25, "y": 0.1, "z": -0.36 },
+              { "x": 0.25, "y": 0.06, "z": -0.36 },
+              { "x": 0.3, "y": 0.2, "z": -0.35 },
+              { "x": 0.3, "y": 0.16, "z": -0.36 },
+              { "x": 0.3, "y": 0.12, "z": -0.36 },
+              { "x": 0.3, "y": 0.08, "z": -0.36 }
+            ]
+          },
+          {
+            "handIndex": 1,
+            "handedness": "Right",
+            "handednessScore": 0.93,
+            "landmarks": [
+              { "x": 0.5, "y": 0.8, "z": 0.25 },
+              { "x": 0.44, "y": 0.76, "z": 0.23 },
+              { "x": 0.4, "y": 0.72, "z": 0.23 },
+              { "x": 0.38, "y": 0.68, "z": 0.23 },
+              { "x": 0.36, "y": 0.64, "z": 0.23 },
+              { "x": 0.4, "y": 0.6, "z": 0.25 },
+              { "x": 0.4, "y": 0.54, "z": 0.24 },
+              { "x": 0.4, "y": 0.5, "z": 0.24 },
+              { "x": 0.4, "y": 0.46, "z": 0.24 },
+              { "x": 0.5, "y": 0.6, "z": 0.25 },
+              { "x": 0.5, "y": 0.52, "z": 0.24 },
+              { "x": 0.5, "y": 0.48, "z": 0.24 },
+              { "x": 0.5, "y": 0.44, "z": 0.24 },
+              { "x": 0.55, "y": 0.6, "z": 0.25 },
+              { "x": 0.55, "y": 0.54, "z": 0.24 },
+              { "x": 0.55, "y": 0.5, "z": 0.24 },
+              { "x": 0.55, "y": 0.46, "z": 0.24 },
+              { "x": 0.6, "y": 0.6, "z": 0.25 },
+              { "x": 0.6, "y": 0.56, "z": 0.24 },
+              { "x": 0.6, "y": 0.52, "z": 0.24 },
+              { "x": 0.6, "y": 0.48, "z": 0.24 }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": true,
+        "dimension": 132,
+        "presenceMask": { "hasLeft": 1, "hasRight": 1 },
+        "keyIndices": {
+          "126": 1.0,
+          "127": 1.0,
+          "128": 1.5,
+          "129": 2.0,
+          "130": 2.5,
+          "131": 0.999995
+        }
+      }
+    },
+    {
+      "id": "SYN-03_zero_hands_rejected",
+      "description": "Cero manos detectadas debe retornar rechazo explícito NO_HANDS_DETECTED",
+      "input": {
+        "frameDimensions": { "width": 1280, "height": 720 },
+        "hands": []
+      },
+      "expected": {
+        "valid": false,
+        "reason": "NO_HANDS_DETECTED"
+      }
+    },
+    {
+      "id": "SYN-04_incomplete_landmarks_rejected",
+      "description": "Mano con menos de 21 landmarks debe rechazarse sin rellenar silenciosamente",
+      "input": {
+        "frameDimensions": { "width": 1280, "height": 720 },
+        "hands": [
+          {
+            "handIndex": 0,
+            "handedness": "Right",
+            "handednessScore": 0.9,
+            "landmarks": [
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.52, "y": 0.45, "z": 0.0 }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "INCOMPLETE_LANDMARKS"
+      }
+    },
+    {
+      "id": "SYN-05_ambiguous_handedness_rejected",
+      "description": "Etiqueta Unknown o score bajo debe rechazarse de forma determinista",
+      "input": {
+        "frameDimensions": { "width": 1000, "height": 1000 },
+        "hands": [
+          {
+            "handIndex": 0,
+            "handedness": "Unknown",
+            "handednessScore": 0.2,
+            "landmarks": [
+              { "x": 0.2, "y": 0.4, "z": 0.0 },
+              { "x": 0.14, "y": 0.36, "z": -0.02 },
+              { "x": 0.1, "y": 0.32, "z": -0.02 },
+              { "x": 0.08, "y": 0.28, "z": -0.02 },
+              { "x": 0.06, "y": 0.24, "z": -0.02 },
+              { "x": 0.1, "y": 0.2, "z": 0.0 },
+              { "x": 0.1, "y": 0.14, "z": -0.01 },
+              { "x": 0.1, "y": 0.1, "z": -0.01 },
+              { "x": 0.1, "y": 0.06, "z": -0.01 },
+              { "x": 0.2, "y": 0.2, "z": 0.0 },
+              { "x": 0.2, "y": 0.12, "z": -0.01 },
+              { "x": 0.2, "y": 0.08, "z": -0.01 },
+              { "x": 0.2, "y": 0.04, "z": -0.01 },
+              { "x": 0.25, "y": 0.2, "z": 0.0 },
+              { "x": 0.25, "y": 0.14, "z": -0.01 },
+              { "x": 0.25, "y": 0.1, "z": -0.01 },
+              { "x": 0.25, "y": 0.06, "z": -0.01 },
+              { "x": 0.3, "y": 0.2, "z": 0.0 },
+              { "x": 0.3, "y": 0.16, "z": -0.01 },
+              { "x": 0.3, "y": 0.12, "z": -0.01 },
+              { "x": 0.3, "y": 0.08, "z": -0.01 }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "AMBIGUOUS_HANDEDNESS"
+      }
+    },
+    {
+      "id": "SYN-06_degenerate_scale_rejected",
+      "description": "Todos los puntos colapsados (escala cero) debe rechazarse con DEGENERATE_SCALE",
+      "input": {
+        "frameDimensions": { "width": 1000, "height": 1000 },
+        "hands": [
+          {
+            "handIndex": 0,
+            "handedness": "Left",
+            "handednessScore": 0.99,
+            "landmarks": [
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 },
+              { "x": 0.5, "y": 0.5, "z": 0.0 }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "valid": false,
+        "reason": "DEGENERATE_SCALE"
+      }
+    }
+  ]
+}

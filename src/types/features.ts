@@ -1,6 +1,6 @@
 import type { DetectedHand, HandednessLabel } from '@/types/vision';
 
-export type FeatureSchemaVersion = 'signa_lsec_features_v1';
+export type FeatureSchemaVersion = 'signa_lsec_features_v2';
 
 export type FeatureRejectionReason =
   | 'NO_HANDS_DETECTED'
@@ -63,8 +63,8 @@ export interface ValidFeatureExtractionResult {
   valid: true;
   status: 'valid';
   schemaVersion: FeatureSchemaVersion;
-  dimension: 133;
-  /** Vector determinista float32 de 133 dimensiones (126 intra-mano + 2 máscara + 5 inter-manual). */
+  dimension: 132;
+  /** Vector determinista float32 de 132 dimensiones (126 intra-mano + 2 máscara + 4 inter-manual X-Y). */
   vector: Float32Array;
   presenceMask: HandPresenceMask;
   handCount: 1 | 2;
@@ -78,7 +78,7 @@ export interface RejectedFeatureExtractionResult {
   valid: false;
   status: 'rejected';
   schemaVersion: FeatureSchemaVersion;
-  dimension: 133;
+  dimension: 132;
   vector: null;
   presenceMask: HandPresenceMask;
   reason: FeatureRejectionReason;
@@ -96,8 +96,8 @@ export interface FeatureExtractionTelemetry {
   /** Indica en tiempo real si existe un vector técnicamente válido en memoria ahora mismo. */
   hasValidVectorNow: boolean;
   schemaVersion: FeatureSchemaVersion;
-  /** Dimensión fija definida por el contrato versionado (permanente, independiente de la validez instantánea). */
-  contractDimension: 133;
+  /** Dimensión fija definida por el contrato versionado activo (permanente, independiente de la validez instantánea). */
+  contractDimension: 132;
   hasLeft: boolean;
   hasRight: boolean;
   rejectionReason: FeatureRejectionReason | null;

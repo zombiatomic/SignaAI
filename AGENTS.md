@@ -37,7 +37,7 @@
 ## 3. Arquitectura Modular (7 Subsistemas) y Rutas Vigentes
 
 1. **Frontend accesible (`src/`):** React, tokens WCAG 2.2 AA (`src/styles/tokens.css`), componentes base (`src/components/ui`, `layout`, `accessibility`), módulos de dominio (`src/features/*`).
-2. **Motor de visión artificial local** _(Fase 2 – Esquema Canónico `v1` de 133 características como hipótesis experimental)._
+2. **Motor de visión artificial local** _(Fase 2 – `@mediapipe/tasks-vision@1.4.0` local + contrato activo `signa_lsec_features_v2` de 132 características `float32`, sustituyendo al `v1` histórico de 133; sujeto a validación lingüística)._
 3. **Motor de inferencia local** _(Fase 5 – ONNX Runtime Web WASM + rechazo OOD + estabilización temporal)._
 4. **Almacenamiento local offline** _(Fase 7 – Service Worker + Dexie.js)._
 5. **Backend gestionado** _(Entregas 1.2–1.3 – Supabase PostgreSQL + RLS + Auth + Storage privado)._

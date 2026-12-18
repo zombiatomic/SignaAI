@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "signa_lsec_features_v2",
+  "supersedes": "signa_lsec_features_v1",
+  "status": "active_technical_contract_pending_linguistic_validation",
+  "dimension": 132,
+  "dtype": "float32",
+  "coordinateSystem": {
+    "source": "mediapipe_normalized_image_landmarks",
+    "mixedWithWorldLandmarks": false,
+    "aspectRatioCorrection": {
+      "enabled": true,
+      "formula": {
+        "x_adj": "x",
+        "y_adj": "y * (frameHeight / frameWidth)",
+        "z_adj": "z"
+      },
+      "defaultAspectRatio": 1.0,
+      "rationale": "MediaPipe normalizes x to [0,1] by width, y to [0,1] by height, and z approximately at x scale; scaling y by frameHeight/frameWidth makes (x,y,z) isotropic across 16:9, 4:3, 1:1 and portrait frames."
+    },
+    "zCoordinateNote": "Intra-hand z represents relative depth with each hand's own wrist as the independent origin (z_0 ~= 0). It is preserved inside each hand slot (indices 0-62 and 63-125) and is NOT subtracted between independent hands."
+  },
+  "slotOrder": ["Left", "Right"],
+  "layout": {
+    "leftHand": {
+      "start": 0,
+      "end": 62,
+      "length": 63,
+      "landmarks": 21,
+      "axesOrder": ["x", "y", "z"]
+    },
+    "rightHand": {
+      "start": 63,
+      "end": 125,
+      "length": 63,
+      "landmarks": 21,
+      "axesOrder": ["x", "y", "z"]
+    },
+    "presenceMask": {
+      "start": 126,
+      "end": 127,
+      "length": 2,
+      "fields": ["has_left", "has_right"]
+    },
+    "interManualRelation": {
+      "start": 128,
+      "end": 131,
+      "length": 4,
+      "fields": [
+        "delta_wrist_x",
+        "delta_wrist_y",
+        "wrist_distance_xy_norm",
+        "scale_ratio_right_over_left"
+      ],
+      "activeOnlyWhen": "has_left == 1 && has_right == 1",
+      "formulas": {
+        "delta_wrist_x": "(p_adj_0_R.x - p_adj_0_L.x) / s_bar",
+        "delta_wrist_y": "(p_adj_0_R.y - p_adj_0_L.y) / s_bar",
+        "wrist_distance_xy_norm": "hypot(delta_wrist_x, delta_wrist_y)",
+        "scale_ratio_right_over_left": "s_R / (s_L + epsilon)"
+      },
+      "scientificNotes": {
+        "deltaWristZRemoved": "Removed because MediaPipe centers z at each hand's independent wrist origin (z_0 ~= 0), so subtracting p_0_R.z - p_0_L.z does not measure real 3D inter-manual depth separation.",
+        "scaleRatioSemantics": "scale_ratio_right_over_left represents a ratio of apparent palm sizes in image space; it is NOT an absolute depth measurement nor a guarantee of proximity to the camera."
+      }
+    }
+  },
+  "normalization": {
+    "position": {
+      "anchorLandmarkIndex": 0,
+      "anchorName": "wrist",
+      "formula": "p'_i = p_adj_i - p_adj_0",
+      "preservesOrientation": true,
+      "appliesGlobalRotation": false,
+      "appliesHorizontalMirroring": false
+    },
+    "scale": {
+      "method": "mean_rigid_palm_span_3d",
+      "landmarksUsed": {
+        "palmLength": [0, 9],
+        "palmWidth": [5, 17]
+      },
+      "formula": "s_h = 0.5 * (||p_adj_9 - p_adj_0||_2 + ||p_adj_17 - p_adj_5||_2)",
+      "normalizedPointFormula": "u_i = (p_adj_i - p_adj_0) / s_h",
+      "interManualScaleFormula": "s_bar = 0.5 * (s_L + s_R)"
+    },
+    "absentHandPolicy": "zero_fill_slot_and_set_presence_flag_0"
+  },
+  "tolerances": {
+    "landmarksPerHand": 21,
+    "minPalmScale": 0.0001,
+    "epsilon": 0.000001,
+    "minHandednessScore": 0.5,
+    "pythonParityTolerance": 0.00001
+  },
+  "rejectionReasons": [
+    "NO_HANDS_DETECTED",
+    "TOO_MANY_HANDS",
+    "INCOMPLETE_LANDMARKS",
+    "NON_FINITE_COORDINATE",
+    "DEGENERATE_SCALE",
+    "AMBIGUOUS_HANDEDNESS",
+    "DUPLICATE_HANDEDNESS",
+    "INVALID_FRAME_DIMENSIONS"
+  ],
+  "knownLimitations": [
+    "Does not capture facial expressions, mouthing, or absolute position relative to face/torso (no Face or Pose Landmarker).",
+    "Intra-hand z is relative depth estimated with each wrist as origin, not absolute metric depth; strong 3D perspective distortion or severe self-occlusion can still affect geometry.",
+    "scale_ratio_right_over_left reflects apparent palm size ratio and is neither an absolute depth measure nor a guarantee of camera proximity.",
+    "Handedness labels depend on MediaPipe receiving un-mirrored frames and may be ambiguous in edge poses; linguistic suitability must be validated with ESP01 once the ~10-15 LSEC vocabulary is approved."
+  ]
+}

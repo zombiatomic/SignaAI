@@ -43,7 +43,7 @@ describe('Página de reconocimiento, modal de privacidad y ausencia de cámara/p
     expect(screen.getByTestId('feature-extraction-status')).toHaveTextContent(
       /Cámara desactivada/i,
     );
-    expect(screen.getByTestId('feature-vector-dimension')).toHaveTextContent('133 float32');
+    expect(screen.getByTestId('feature-vector-dimension')).toHaveTextContent('132 float32');
     expect(screen.getByText(/No disponible aún/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Confirmar y agregar al mensaje/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Reproducir voz \(Próximamente\)/i })).toBeDisabled();

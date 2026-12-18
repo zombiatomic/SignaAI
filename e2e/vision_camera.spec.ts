@@ -83,7 +83,7 @@ test.describe('Fase 2 – Privacidad mínima, ciclo de vida de cámara y MediaPi
     await expect(page.getByTestId('feature-extraction-status')).toContainText(
       /Cámara desactivada/i,
     );
-    await expect(page.getByTestId('feature-vector-dimension')).toContainText('133 float32');
+    await expect(page.getByTestId('feature-vector-dimension')).toContainText('132 float32');
 
     const callsBeforeClick = await page.evaluate(() => window.__SIGNA_GUM_CALLS__ ?? []);
     expect(callsBeforeClick).toHaveLength(0);

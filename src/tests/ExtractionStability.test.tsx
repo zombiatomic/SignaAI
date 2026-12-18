@@ -23,7 +23,7 @@ import type { CameraStatus } from '@/types/vision';
  *
  * Todos los landmarks y fotogramas son exclusivamente geométricos sintéticos (mocks).
  * Verifican que la estabilización visual nunca reutilice vectores inválidos ni oculte
- * la dimensión fija del contrato (133 float32).
+ * la dimensión fija del contrato (132 float32).
  */
 
 function makeSyntheticLandmarks(originX: number) {
@@ -78,7 +78,7 @@ afterEach(() => {
 });
 
 describe('PROMPT 09.1 – Estabilizador visual y separación permanente de dimensión del contrato', () => {
-  it('muestra permanentemente 133 float32 desde el contrato independientemente del estado de validez', () => {
+  it('muestra permanentemente 132 float32 desde el contrato independientemente del estado de validez', () => {
     const states: Array<{ visual: FeatureVisualStatus; label: RegExp }> = [
       { visual: 'camera_off', label: /Cámara desactivada/i },
       { visual: 'waiting_hands', label: /En espera de manos/i },
@@ -102,7 +102,7 @@ describe('PROMPT 09.1 – Estabilizador visual y separación permanente de dimen
         />,
       );
 
-      expect(screen.getByTestId('feature-vector-dimension')).toHaveTextContent('133 float32');
+      expect(screen.getByTestId('feature-vector-dimension')).toHaveTextContent('132 float32');
       expect(screen.getByTestId('feature-extraction-status')).toHaveTextContent(item.label);
       expect(screen.getByText(/Reconocimiento de señas pendiente/i)).toBeInTheDocument();
       expect(
@@ -285,11 +285,11 @@ describe('PROMPT 09.1 – Estabilizador visual y separación permanente de dimen
     });
     const vec1 = result.current.getLatestValidVector();
     expect(vec1).toBeInstanceOf(Float32Array);
-    expect(vec1?.length).toBe(133);
+    expect(vec1?.length).toBe(132);
     expect(vec1?.[126]).toBe(1);
     expect(vec1?.[127]).toBe(0);
     expect(result.current.featureTelemetry.visualStatus).toBe('valid');
-    expect(result.current.featureTelemetry.contractDimension).toBe(133);
+    expect(result.current.featureTelemetry.contractDimension).toBe(132);
 
     // Fotograma 2 (2 manos válidas)
     act(() => {
@@ -311,7 +311,7 @@ describe('PROMPT 09.1 – Estabilizador visual y separación permanente de dimen
     expect(result.current.featureTelemetry.hasValidVectorNow).toBe(false);
     expect(result.current.featureTelemetry.status).toBe('rejected');
     expect(result.current.featureTelemetry.visualStatus).toBe('unstable');
-    expect(result.current.featureTelemetry.contractDimension).toBe(133);
+    expect(result.current.featureTelemetry.contractDimension).toBe(132);
     expect(result.current.featureTelemetry.diagnostics.rejectionCounts.DUPLICATE_HANDEDNESS).toBe(
       1,
     );
@@ -320,7 +320,7 @@ describe('PROMPT 09.1 – Estabilizador visual y separación permanente de dimen
     rerender({ status: 'paused', stream: null });
     expect(result.current.getLatestValidVector()).toBeNull();
     expect(result.current.featureTelemetry.visualStatus).toBe('camera_off');
-    expect(result.current.featureTelemetry.contractDimension).toBe(133);
+    expect(result.current.featureTelemetry.contractDimension).toBe(132);
     expect(result.current.featureTelemetry.diagnostics.framesProcessed).toBe(0);
 
     // Al detener la cámara permanece completamente limpio

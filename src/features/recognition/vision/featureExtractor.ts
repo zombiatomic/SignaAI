@@ -1,4 +1,4 @@
-import contractJson from '@/features/recognition/vision/featureContract.v1.json';
+import contractJson from '@/features/recognition/vision/featureContract.v2.json';
 import type {
   FeatureExtractionInput,
   FeatureExtractionResult,
@@ -10,12 +10,13 @@ import type {
 } from '@/types/features';
 import type { DetectedHand, LandmarkPoint3D } from '@/types/vision';
 
-export const FEATURE_CONTRACT_V1 = contractJson;
+export const FEATURE_CONTRACT_V2 = contractJson;
+export const ACTIVE_FEATURE_CONTRACT = contractJson;
 
 export const FEATURE_SCHEMA_VERSION: FeatureSchemaVersion =
   contractJson.schemaVersion as FeatureSchemaVersion;
 
-export const FEATURE_VECTOR_DIMENSION = contractJson.dimension as 133;
+export const FEATURE_VECTOR_DIMENSION = contractJson.dimension as 132;
 
 export const DEFAULT_FEATURE_NORMALIZATION_CONFIG: Readonly<FeatureNormalizationConfig> = {
   minPalmScale: contractJson.tolerances.minPalmScale,
@@ -213,11 +214,14 @@ function processHand(
 }
 
 /**
- * Extrae y normaliza de forma determinista el vector de 133 características float32
- * conforme al contrato `signa_lsec_features_v1`.
+ * Extrae y normaliza de forma determinista el vector de 132 características float32
+ * conforme al contrato activo `signa_lsec_features_v2`.
  *
  * - Función 100 % pura: no muta los datos originales de MediaPipe, no accede al DOM ni a red.
- * - Mantiene orden fijo de ranuras: [Left (0..62), Right (63..125), Mask (126..127), InterManual (128..132)].
+ * - Mantiene orden fijo de ranuras:
+ *   [Left (0..62), Right (63..125), Mask (126..127), InterManual XY + scaleRatio (128..131)].
+ * - Preserva coordenadas Z relativas dentro de cada mano; excluye `delta_wrist_z` y calcula
+ *   `wrist_distance_xy_norm = Math.hypot(dx, dy)` exclusivamente en el plano X-Y sin doble normalización.
  * - Rechaza entradas vacías, corruptas, ambiguas o con escala degenerada sin rellenar silenciosamente.
  */
 export function extractHandFeatures(
@@ -290,7 +294,7 @@ export function extractHandFeatures(
     }
   }
 
-  // 4. Ensamblar vector Float32Array de dimensión estrictamente fija (133)
+  // 4. Ensamblar vector Float32Array de dimensión estrictamente fija (132)
   const vector = new Float32Array(FEATURE_VECTOR_DIMENSION); // Inicializado en 0.0
 
   if (leftSlot) {
@@ -310,7 +314,7 @@ export function extractHandFeatures(
   vector[PRESENCE_MASK_OFFSET] = hasLeft;
   vector[PRESENCE_MASK_OFFSET + 1] = hasRight;
 
-  // 5. Bloque espacial relativo inter-manual (solo cuando ambas manos son válidas)
+  // 5. Bloque espacial relativo inter-manual en plano X-Y + relación de tamaños aparentes (solo con 2 manos)
   if (leftSlot && rightSlot) {
     const meanScale = 0.5 * (leftSlot.scale + rightSlot.scale);
     if (!Number.isFinite(meanScale) || meanScale < config.minPalmScale) {
@@ -321,13 +325,15 @@ export function extractHandFeatures(
       );
     }
 
+    // dx y dy ya quedan normalizados una sola vez por meanScale
     const dx = (rightSlot.wristAdjusted.x - leftSlot.wristAdjusted.x) / meanScale;
     const dy = (rightSlot.wristAdjusted.y - leftSlot.wristAdjusted.y) / meanScale;
-    const dz = (rightSlot.wristAdjusted.z - leftSlot.wristAdjusted.z) / meanScale;
-    const wristDist = euclidean3D(rightSlot.wristAdjusted, leftSlot.wristAdjusted) / meanScale;
+    // Distancia inter-manual exclusivamente en el plano X-Y sin doble normalización
+    const wristDistXY = Math.hypot(dx, dy);
+    // Relación de tamaños aparentes de palma (NO es medición absoluta de profundidad)
     const scaleRatio = rightSlot.scale / (leftSlot.scale + config.epsilon);
 
-    const interManual = [dx, dy, dz, wristDist, scaleRatio];
+    const interManual = [dx, dy, wristDistXY, scaleRatio];
     for (let i = 0; i < interManual.length; i += 1) {
       const value = interManual[i]!;
       if (!Number.isFinite(value)) {

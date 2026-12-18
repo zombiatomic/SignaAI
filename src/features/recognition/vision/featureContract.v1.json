@@ -1,6 +1,7 @@
 {
   "schemaVersion": "signa_lsec_features_v1",
-  "status": "technical_contract_pending_linguistic_validation",
+  "status": "superseded_historical_reference_not_active",
+  "supersededBy": "signa_lsec_features_v2",
   "dimension": 133,
   "dtype": "float32",
   "coordinateSystem": {

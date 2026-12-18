@@ -4,10 +4,9 @@
  * PRIVACIDAD Y ALCANCE (Entregas 1.3 reducida, 2.1 y 2.2):
  * - Todos los resultados se mantienen exclusivamente en memoria volátil durante la sesión activa.
  * - No se persisten imágenes, fotogramas, videos ni landmarks en disco, IndexedDB ni Supabase.
- * - Relación futura con ADR-004: cada mano expone 21 puntos 3D normalizados (x, y, z) y lateralidad
- *   orientativa de MediaPipe; en la siguiente entrega de visión (2.3) se evaluará su transformación
- *   al vector preliminar de 133 características (intra-mano + presencia + relación inter-manual)
- *   una vez validados orden de manos, invariancias y paridad Python/TypeScript.
+ * - Relación con ADR-004: cada mano expone 21 puntos 3D normalizados (x, y, z) y lateralidad
+ *   orientativa de MediaPipe; el contrato activo `signa_lsec_features_v2` los transforma a 132
+ *   características float32 (126 intra-mano + 2 máscara + 4 inter-manual en plano X-Y).
  */
 
 export type CameraStatus =

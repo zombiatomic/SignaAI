@@ -2,8 +2,8 @@
 
 **Proyecto:** Signa AI – *Conectando personas, eliminando barreras.*  
 **Título académico oficial:** *Desarrollo de una aplicación inteligente para el reconocimiento de señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) mediante visión artificial y aprendizaje automático.*  
-**Línea base de partida:** Commit `0fad2ed` *(aprobación física del Prompt 08 en `221c564`; Entrega 2.3 base en `53b6afa`/`221aca9`; estabilización y revisión científica Z en Prompt 09.1)*  
-**Estado:** **Estabilidad de extracción implementada (`64/64` Vitest, `7/7` Playwright con y sin Supabase) – Contrato de características (`v1` vs. propuesta `v2`) pendiente de revisión humana final y validación lingüística posterior.**
+**Línea base de partida:** Commit `0fad2ed` *(aprobación física del Prompt 08 en `221c564`; Entrega 2.3 `v1` en `53b6afa`/`221aca9`; estabilización visual en `8c6b6cc`; adopción de contrato `v2` `132 float32` en Prompt 09.2)*  
+**Estado:** **Contrato activo `signa_lsec_features_v2` (`132 float32`) implementado y verificado (`65/65` Vitest, `7/7` Playwright con y sin Supabase, `0` vulnerabilidades) – Fase 2 pendiente de comprobación física visual y aprobación humana final.**
 
 ---
 
@@ -127,13 +127,27 @@ Según la documentación oficial de Google MediaPipe Hand Landmarker (`ai.google
 | **Alternativa B** | `signa_lsec_features_v2b` · **`133 float32`** | Reemplazar `delta_wrist_z` por ángulo relativo 2D de orientación entre palmas ($\cos\theta$ entre `0→9` de ambas manos) + `wrist_distance_xy_norm` | Conserva 133 solo con una variable geométricamente válida; añade señal de alineación bimanual, aunque incrementa ligeramente la complejidad antes de validar qué señas bimanuales entran en el vocabulario. | Requiere definir fórmula de coseno 2D y casos de referencia adicionales. |
 | **Alternativa C** | `signa_lsec_features_v2c` · **`131 float32`** | Solo `delta_wrist_x`, `delta_wrist_y`, `scale_ratio` (`3` vars) | Elimina completamente cualquier redundancia algebraica (`d_xy`); óptima para `SVC(RBF)`/`MLP`, aunque `RandomForest` puede requerir más divisiones para aproximar distancias radiales. | Cambio mínimo; requiere confirmar en Fase 4 que RF no pierda desempeño. |
 
-> **Decisión pendiente:** No se modifica `featureContract.v1.json` (`133 float32`) ni los fixtures en esta entrega. Se recomienda aprobar la **Alternativa A (`signa_lsec_features_v2`, `132 float32`)** antes de iniciar la captura de datos de Fase 3 o implementar el espejo Python en Fase 4.
+> **Decisión adoptada (Prompt 09.2):** Se aprobó la **Alternativa A (`signa_lsec_features_v2`, `132 float32`)** como contrato técnico activo en [featureContract.v2.json](file:///c:/proyectos/SignaAI/src/features/recognition/vision/featureContract.v2.json). El archivo [featureContract.v1.json](file:///c:/proyectos/SignaAI/src/features/recognition/vision/featureContract.v1.json) se conserva únicamente como referencia histórica marcada como sustituida (`superseded_historical_reference_not_active`), sin alterar su significado original.
+
+### 9.3 Contrato Técnico Activo `signa_lsec_features_v2` (`132 float32`) y Diferencias respecto a `v1`
+
+| Aspecto | `signa_lsec_features_v1` *(histórico sustituido)* | `signa_lsec_features_v2` *(activo – Prompt 09.2)* |
+| :--- | :--- | :--- |
+| **Dimensión total** | `133 float32` | **`132 float32`** |
+| **Índices `0..62` y `63..125`** | 21 landmarks `(x', y', z')` por mano (`Left`, `Right`), conservando `z` intramanual | **Sin cambios** (conserva `z` relativa dentro de cada mano) |
+| **Índices `126..127`** | `[has_left, has_right]` | **Sin cambios** |
+| **Bloque inter-manual** | `128..132` (5 vars): `dx`, `dy`, `dz`, `wrist_distance_3d`, `scale_ratio` | **`128..131` (4 vars):** `delta_wrist_x`, `delta_wrist_y`, `wrist_distance_xy_norm`, `scale_ratio_right_over_left` |
+| **Distancia inter-manual** | 3D incluyendo `dz` no válido entre orígenes independientes | **`Math.hypot(dx, dy)`** en plano X–Y usando `dx`, `dy` ya normalizados por $\bar{s}$ (sin doble normalización) |
+| **Semántica de `scale_ratio`** | Razón `s_R / (s_L + ε)` | **Relación de tamaños aparentes** de palma en imagen; **no** constituye medición absoluta de profundidad ni garantía de proximidad a la cámara |
+| **Fixtures sintéticos** | `feature_extraction_reference_v1.json` *(histórico)* | [feature_extraction_reference_v2.json](file:///c:/proyectos/SignaAI/tests/fixtures/feature_extraction_reference_v2.json) (7 casos sintéticos `SYN-01` a `SYN-06` + `SYN-02B` diagonal pitagórica X–Y) |
+
+> **Rigor experimental:** No se afirma que el paso de `v1` a `v2` mejore la precisión de clasificación hasta ejecutar experimentos reales sobre datos LSEC autorizados en la Fase 4; el cambio responde a corrección matemática y validez física verificada en la documentación oficial de MediaPipe.
 
 ---
 
 ## 10. Limitaciones Científicas y Próximos Pasos
 
-- **Limitaciones:** no captura rostro, expresiones faciales ni ubicación respecto al cuerpo (sin Face/Pose Landmarker); `z` es profundidad relativa por mano (no métrica absoluta); las causas físicas exactas de los rechazos intermitentes con dos manos quedan pendientes de lectura en pantalla mediante los nuevos contadores agregados; la idoneidad lingüística final del contrato queda sujeta a validación con `ESP01` y al vocabulario LSEC (~10–15 señas).
+- **Limitaciones:** no captura rostro, expresiones faciales ni ubicación respecto al cuerpo (sin Face/Pose Landmarker); `z` intramanual es profundidad relativa respecto a la muñeca (no métrica absoluta); `scale_ratio_right_over_left` es únicamente una relación de tamaños aparentes y no una medida absoluta de profundidad; las causas físicas exactas de eventuales rechazos con dos manos y la ausencia de parpadeo con **`Contrato: 132 float32`** quedan pendientes de comprobación física rápida por el propietario; la idoneidad lingüística final del contrato queda sujeta a validación con `ESP01` y al vocabulario LSEC (~10–15 señas).
 - **Compuerta Temprana 3.1:** intacta (`G31-01`–`G31-07`, sin datasets LSEC, sin capturas ni cambios en Supabase).
-- **Pruebas verificadas en Prompt 09.1:** `64/64` Vitest (10 archivos, incluyendo `ExtractionStability.test.tsx`), `7/7` Playwright con `.env.local`, `7/7` Playwright sin Supabase, `typecheck`, `lint`, `format:check`, `build` y `npm audit` (**0 vulnerabilidades**).
-- **Próximo paso propuesto:** tras confirmación física de la estabilidad visual (y lectura del motivo frecuente de rechazo si aparece) y decisión humana sobre el contrato (`Alternativa A – 132 float32` vs. `v1`/`B`/`C`), cerrar formalmente la Fase 2 e iniciar la **Compuerta Temprana 3.1**.
+- **Pruebas verificadas en Prompt 09.2:** `65/65` Vitest (10 archivos), `7/7` Playwright con `.env.local` (`17.4 s`), `7/7` Playwright sin Supabase, `typecheck`, `lint`, `format:check`, `build` y `npm audit` / `npm audit --omit=dev` (**0 vulnerabilidades**).
+- **Próximo paso propuesto:** tras comprobación física rápida del indicador **`Contrato: 132 float32`** y aprobación humana final de la Fase 2, iniciar la **Compuerta Temprana 3.1** (auditoría de fuentes/licencias LSEC, validación lingüística con `ESP01` y controles LOPDP).
