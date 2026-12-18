@@ -2,8 +2,8 @@
 
 **Proyecto:** Signa AI – *Conectando personas, eliminando barreras.*  
 **Título académico oficial:** *Desarrollo de una aplicación inteligente para el reconocimiento de señas estáticas de la Lengua de Señas Ecuatoriana (LSEC) mediante visión artificial y aprendizaje automático.*  
-**Línea base de partida:** Commit `0fad2ed` *(aprobación física del Prompt 08 en `221c564`; Entrega 2.3 `v1` en `53b6afa`/`221aca9`; estabilización visual en `8c6b6cc`; adopción de contrato `v2` `132 float32` en Prompt 09.2)*  
-**Estado:** **Contrato activo `signa_lsec_features_v2` (`132 float32`) implementado y verificado (`65/65` Vitest, `7/7` Playwright con y sin Supabase, `0` vulnerabilidades) – Fase 2 pendiente de comprobación física visual y aprobación humana final.**
+**Línea base de partida:** Commit `0fad2ed` *(aprobación física del Prompt 08 en `221c564`; Entrega 2.3 `v1` en `53b6afa`/`221aca9`; estabilización visual en `8c6b6cc`; contrato `v2` `132 float32` en `1cbcb4a`)*  
+**Estado:** **APROBADA FUNCIONALMENTE EN ALCANCE ACADÉMICO (Prompt 10 · commit `1cbcb4a`)** — Comprobación física final del propietario **6/6 aprobada** (`Contrato: 132 float32` visible y estable sin parpadeo con 1 y 2 manos, limpieza correcta al retirar manos y pausar/detener; contadores de válidos/rechazados no medidos y motivo frecuente no comprobado). *Adecuación lingüística del contrato y paridad futura con Python pendientes en Fases 3 y 4.*
 
 ---
 
