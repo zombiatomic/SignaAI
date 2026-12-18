@@ -5,12 +5,12 @@ const PRIVACY_SECTIONS = [
   {
     icon: Cpu,
     title: 'Procesamiento local en tu dispositivo',
-    text: 'El reconocimiento cotidiano de señas estáticas se ejecutará localmente sin enviar fotos, videos ni gestos de tus manos a servidores externos.',
+    text: 'Procesamiento de video local. Signa AI no graba ni envía las imágenes de tu cámara ni los puntos de referencia de tus manos a servidores externos.',
   },
   {
     icon: CameraOff,
     title: 'Aceptar este aviso no enciende tu cámara',
-    text: 'Tu cámara permanecerá apagada hasta que decidas activarla manualmente cuando esa función esté disponible, y podrás detenerla en cualquier instante.',
+    text: 'Tu cámara permanecerá apagada hasta que decidas activarla manualmente y podrás pausarla o detenerla en cualquier instante. No se solicita acceso al micrófono.',
   },
   {
     icon: ShieldCheck,
