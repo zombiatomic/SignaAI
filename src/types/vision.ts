@@ -77,8 +77,10 @@ export interface VisionPerformanceMetrics {
   videoFps: number | null;
   /** FPS efectivos de fotogramas procesados por HandLandmarker. */
   processingFps: number | null;
-  /** Duración de la última llamada detectForVideo en milisegundos. */
+  /** Duración de la última llamada detectForVideo de MediaPipe en milisegundos. */
   lastProcessingTimeMs: number | null;
+  /** Duración de la última extracción y normalización de características en milisegundos. */
+  lastFeatureExtractionTimeMs: number | null;
 }
 
 export interface HandDetectionFrame {

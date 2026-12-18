@@ -1,17 +1,26 @@
-import { AlertTriangle, Check, HelpCircle, Sparkles, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, Cpu, HelpCircle, Sparkles, XCircle } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui';
+import type { FeatureExtractionTelemetry } from '@/types/features';
 import type { RecognitionDisplayState } from '@/types/recognition';
 import { ConfidenceIndicator } from './ConfidenceIndicator';
 
 export interface RecognitionResultProps {
   state: RecognitionDisplayState;
+  featureTelemetry?: FeatureExtractionTelemetry;
+}
+
+function getFeatureStatusLabel(telemetry: FeatureExtractionTelemetry): string {
+  if (telemetry.status === 'valid') return 'Vector válido (memoria local)';
+  if (telemetry.status === 'rejected') return 'Fotograma descartado';
+  return 'En espera de manos válidas';
 }
 
 /**
  * Panel principal de resultado del reconocimiento, confianza y confirmación manual.
  * No emite ni simula predicciones reales mientras el modelo no esté integrado.
+ * Nunca muestra coordenadas crudas de una persona ni porcentajes de confianza lingüística.
  */
-export function RecognitionResult({ state }: RecognitionResultProps) {
+export function RecognitionResult({ state, featureTelemetry }: RecognitionResultProps) {
   const isUnknown = state.status === 'unknown_or_uncertain';
   const hasConfirmableSign = false;
 
@@ -44,10 +53,55 @@ export function RecognitionResult({ state }: RecognitionResultProps) {
             Resultado actual
           </p>
           <p className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--signa-text-primary)]">
-            {state.label ?? 'Sin detección activa'}
+            {state.label ?? 'Reconocimiento de señas pendiente'}
           </p>
           <p className="mt-1.5 text-sm text-[var(--signa-text-muted)]">{state.helperText}</p>
         </div>
+
+        {/* Indicador técnico discreto de extracción de características (sin coordenadas ni datos personales) */}
+        {featureTelemetry && (
+          <div
+            aria-label="Estado técnico de extracción de características"
+            className="rounded-xl border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] px-3.5 py-3 text-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--signa-text-primary)]">
+                <Cpu className="h-3.5 w-3.5 text-[var(--signa-primary-text)]" aria-hidden="true" />
+                <span>Extracción de características</span>
+              </span>
+              <span
+                data-testid="feature-extraction-status"
+                className="font-medium text-[var(--signa-text-muted)]"
+              >
+                {getFeatureStatusLabel(featureTelemetry)}
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--signa-text-muted)]">
+              <span>
+                Dimensión:{' '}
+                <strong
+                  data-testid="feature-vector-dimension"
+                  className="text-[var(--signa-text-primary)]"
+                >
+                  {featureTelemetry.dimension !== null
+                    ? `${featureTelemetry.dimension} float32`
+                    : '—'}
+                </strong>
+              </span>
+              <span>
+                Extracción:{' '}
+                <strong
+                  data-testid="feature-extraction-ms"
+                  className="text-[var(--signa-text-primary)]"
+                >
+                  {featureTelemetry.lastExtractionTimeMs !== null
+                    ? `${featureTelemetry.lastExtractionTimeMs} ms`
+                    : '—'}
+                </strong>
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Estado compacto para gestos desconocidos o inciertos */}
         <div

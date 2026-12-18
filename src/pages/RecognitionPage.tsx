@@ -13,13 +13,29 @@ import { MessageComposer } from '@/features/recognition/MessageComposer';
 import { RecognitionResult } from '@/features/recognition/RecognitionResult';
 import type { RecognitionDisplayState } from '@/types/recognition';
 
-const INITIAL_RECOGNITION_STATE: RecognitionDisplayState = {
-  status: 'pending_model',
-  label: null,
-  confidencePercent: null,
-  confidenceLevel: 'none',
-  helperText: 'El modelo de reconocimiento de señas todavía no está integrado.',
-};
+function buildRecognitionDisplayState(
+  cameraStatus: string,
+  handCount: number,
+): RecognitionDisplayState {
+  let helperText =
+    'La detección de manos funciona correctamente. El modelo de reconocimiento de señas todavía no está integrado.';
+
+  if (cameraStatus !== 'active') {
+    helperText =
+      'Cámara apagada. Actívala para detectar manos localmente. La detección de manos funciona correctamente. El modelo de reconocimiento de señas todavía no está integrado.';
+  } else if (handCount === 0) {
+    helperText =
+      'Cámara activa sin manos en encuadre. La detección de manos funciona correctamente. El modelo de reconocimiento de señas todavía no está integrado.';
+  }
+
+  return {
+    status: 'pending_model',
+    label: null,
+    confidencePercent: null,
+    confidenceLevel: 'none',
+    helperText,
+  };
+}
 
 export function RecognitionPage() {
   const { decision, isModalOpen, openModal, closeModal, acceptNoticeDraft, rejectNoticeDraft } =
@@ -146,7 +162,13 @@ export function RecognitionPage() {
             </div>
 
             <div className="lg:col-span-5">
-              <RecognitionResult state={INITIAL_RECOGNITION_STATE} />
+              <RecognitionResult
+                state={buildRecognitionDisplayState(
+                  camera.status,
+                  vision.latestFrame?.handCount ?? 0,
+                )}
+                featureTelemetry={vision.featureTelemetry}
+              />
             </div>
           </div>
 

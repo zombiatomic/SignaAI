@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "signa_lsec_features_v1",
+  "status": "technical_contract_pending_linguistic_validation",
+  "dimension": 133,
+  "dtype": "float32",
+  "coordinateSystem": {
+    "source": "mediapipe_normalized_image_landmarks",
+    "mixedWithWorldLandmarks": false,
+    "aspectRatioCorrection": {
+      "enabled": true,
+      "formula": {
+        "x_adj": "x",
+        "y_adj": "y * (frameHeight / frameWidth)",
+        "z_adj": "z"
+      },
+      "defaultAspectRatio": 1.0,
+      "rationale": "MediaPipe normalizes x to [0,1] by width, y to [0,1] by height, and z approximately at x scale; scaling y by frameHeight/frameWidth makes (x,y,z) isotropic across 16:9, 4:3, 1:1 and portrait frames."
+    },
+    "zCoordinateNote": "Relative depth estimated with respect to the wrist (landmark 0), NOT an absolute metric distance."
+  },
+  "slotOrder": ["Left", "Right"],
+  "layout": {
+    "leftHand": {
+      "start": 0,
+      "end": 62,
+      "length": 63,
+      "landmarks": 21,
+      "axesOrder": ["x", "y", "z"]
+    },
+    "rightHand": {
+      "start": 63,
+      "end": 125,
+      "length": 63,
+      "landmarks": 21,
+      "axesOrder": ["x", "y", "z"]
+    },
+    "presenceMask": {
+      "start": 126,
+      "end": 127,
+      "length": 2,
+      "fields": ["has_left", "has_right"]
+    },
+    "interManualRelation": {
+      "start": 128,
+      "end": 132,
+      "length": 5,
+      "fields": [
+        "delta_wrist_x",
+        "delta_wrist_y",
+        "delta_wrist_z",
+        "wrist_distance_norm",
+        "scale_ratio_right_over_left"
+      ],
+      "activeOnlyWhen": "has_left == 1 && has_right == 1"
+    }
+  },
+  "normalization": {
+    "position": {
+      "anchorLandmarkIndex": 0,
+      "anchorName": "wrist",
+      "formula": "p'_i = p_adj_i - p_adj_0",
+      "preservesOrientation": true,
+      "appliesGlobalRotation": false,
+      "appliesHorizontalMirroring": false
+    },
+    "scale": {
+      "method": "mean_rigid_palm_span_3d",
+      "landmarksUsed": {
+        "palmLength": [0, 9],
+        "palmWidth": [5, 17]
+      },
+      "formula": "s_h = 0.5 * (||p_adj_9 - p_adj_0||_2 + ||p_adj_17 - p_adj_5||_2)",
+      "normalizedPointFormula": "u_i = (p_adj_i - p_adj_0) / s_h",
+      "interManualScaleFormula": "s_bar = 0.5 * (s_L + s_R)"
+    },
+    "absentHandPolicy": "zero_fill_slot_and_set_presence_flag_0"
+  },
+  "tolerances": {
+    "landmarksPerHand": 21,
+    "minPalmScale": 0.0001,
+    "epsilon": 0.000001,
+    "minHandednessScore": 0.5,
+    "pythonParityTolerance": 0.00001
+  },
+  "rejectionReasons": [
+    "NO_HANDS_DETECTED",
+    "TOO_MANY_HANDS",
+    "INCOMPLETE_LANDMARKS",
+    "NON_FINITE_COORDINATE",
+    "DEGENERATE_SCALE",
+    "AMBIGUOUS_HANDEDNESS",
+    "DUPLICATE_HANDEDNESS",
+    "INVALID_FRAME_DIMENSIONS"
+  ],
+  "knownLimitations": [
+    "Does not capture facial expressions, mouthing, or absolute position relative to face/torso (no Face or Pose Landmarker).",
+    "z is relative depth estimated by MediaPipe, not metric depth; strong 3D perspective distortion or severe self-occlusion can still affect geometry.",
+    "Handedness labels depend on MediaPipe receiving un-mirrored frames and may be ambiguous in edge poses; linguistic suitability must be validated with ESP01 once the ~10-15 LSEC vocabulary is approved."
+  ]
+}
