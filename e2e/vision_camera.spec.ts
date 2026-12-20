@@ -75,10 +75,10 @@ test.describe('Fase 2 – Privacidad mínima, ciclo de vida de cámara y MediaPi
         /Procesamiento de video local\. Signa AI no graba ni envía las imágenes de tu cámara\./i,
       ),
     ).toBeVisible();
-    await expect(page.getByText(/Reconocimiento de señas pendiente/i)).toBeVisible();
-    await expect(page.getByText(/Reconocimiento de señas pendiente/i)).toBeVisible();
     await expect(
-      page.getByText(/El modelo de reconocimiento de señas todavía no está integrado\./i),
+      page.getByText(
+        /Reconocimiento experimental mediante reglas geométricas\. Pendiente de validación lingüística\./i,
+      ),
     ).toBeVisible();
     await expect(page.getByTestId('feature-extraction-status')).toContainText(
       /Cámara desactivada/i,
@@ -163,9 +163,7 @@ test.describe('Fase 2 – Privacidad mínima, ciclo de vida de cámara y MediaPi
     await page.getByRole('button', { name: /^Activar cámara$/i }).click();
 
     await expect(page.getByRole('alert')).toContainText(/Permiso de cámara rechazado/i);
-    await expect(
-      page.getByRole('button', { name: /Confirmar y agregar al mensaje/i }),
-    ).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Confirmar letra/i })).toBeDisabled();
 
     // Comprobar ausencia de desbordamiento horizontal en móvil (390 px)
     const overflow = await page.evaluate(

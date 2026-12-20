@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Cpu, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -11,36 +11,14 @@ import { PrivacyModal } from '@/features/privacy/PrivacyModal';
 import { CameraVisionPanel } from '@/features/recognition/CameraVisionPanel';
 import { MessageComposer } from '@/features/recognition/MessageComposer';
 import { RecognitionResult } from '@/features/recognition/RecognitionResult';
-import type { RecognitionDisplayState } from '@/types/recognition';
-
-function buildRecognitionDisplayState(
-  cameraStatus: string,
-  handCount: number,
-): RecognitionDisplayState {
-  let helperText =
-    'La detección de manos funciona correctamente. El modelo de reconocimiento de señas todavía no está integrado.';
-
-  if (cameraStatus !== 'active') {
-    helperText =
-      'Cámara apagada. Actívala para detectar manos localmente. La detección de manos funciona correctamente. El modelo de reconocimiento de señas todavía no está integrado.';
-  } else if (handCount === 0) {
-    helperText =
-      'Cámara activa sin manos en encuadre. La detección de manos funciona correctamente. El modelo de reconocimiento de señas todavía no está integrado.';
-  }
-
-  return {
-    status: 'pending_model',
-    label: null,
-    confidencePercent: null,
-    confidenceLevel: 'none',
-    helperText,
-  };
-}
+import { stopSpeechSynthesis } from '@/services/speech';
+import type { ExperimentalSignLabel } from '@/types/recognition';
 
 export function RecognitionPage() {
   const { decision, isModalOpen, openModal, closeModal, acceptNoticeDraft, rejectNoticeDraft } =
     usePrivacyNotice();
 
+  const [message, setMessage] = useState('');
   const isPrivacyAccepted = decision === 'accepted_draft';
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -62,14 +40,20 @@ export function RecognitionPage() {
 
   const handleRejectPrivacy = () => {
     camera.stopCamera();
+    stopSpeechSynthesis();
     rejectNoticeDraft();
+  };
+
+  const handleConfirmLetter = (letter: ExperimentalSignLabel) => {
+    setMessage((prev) => `${prev}${letter}`);
+    vision.discardRecognitionCandidate();
   };
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <PageHeader
         title="Reconocimiento de señas"
-        description="Espacio de visión artificial local para la Lengua de Señas Ecuatoriana (LSEC) y construcción manual de mensajes."
+        description="Espacio de visión artificial local para el reconocimiento experimental de señas estáticas de LSEC, composición de texto y síntesis de voz."
         badge={
           <>
             <Badge variant="primary" icon={<Cpu className="h-3.5 w-3.5" />}>
@@ -163,16 +147,15 @@ export function RecognitionPage() {
 
             <div className="lg:col-span-5">
               <RecognitionResult
-                state={buildRecognitionDisplayState(
-                  camera.status,
-                  vision.latestFrame?.handCount ?? 0,
-                )}
+                state={vision.recognitionState}
                 featureTelemetry={vision.featureTelemetry}
+                onConfirmLetter={handleConfirmLetter}
+                onDiscardLetter={vision.discardRecognitionCandidate}
               />
             </div>
           </div>
 
-          <MessageComposer />
+          <MessageComposer value={message} onChange={setMessage} />
         </div>
       )}
 

@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, Cpu, HelpCircle, Sparkles, XCircle } from 'lucide-react';
-import { Badge, Button, Card } from '@/components/ui';
+import { AlertTriangle, Check, Cpu, HelpCircle, Info, Sparkles, XCircle } from 'lucide-react';
+import { Badge, Button, Card, ProgressBar } from '@/components/ui';
+import { EXPERIMENTAL_SIGN_CATALOG } from '@/features/recognition/classifier/geometricSignClassifier';
 import { FEATURE_VECTOR_DIMENSION } from '@/features/recognition/vision/featureExtractor';
 import type {
   FeatureDiagnosticCounters,
@@ -7,12 +8,17 @@ import type {
   FeatureRejectionReason,
   FeatureVisualStatus,
 } from '@/types/features';
-import type { RecognitionDisplayState } from '@/types/recognition';
-import { ConfidenceIndicator } from './ConfidenceIndicator';
+import type {
+  ExperimentalSignLabel,
+  RecognitionDisplayState,
+  RecognitionVisualState,
+} from '@/types/recognition';
 
 export interface RecognitionResultProps {
   state: RecognitionDisplayState;
   featureTelemetry?: FeatureExtractionTelemetry;
+  onConfirmLetter?: (letter: ExperimentalSignLabel) => void;
+  onDiscardLetter?: () => void;
 }
 
 const VISUAL_STATUS_LABELS: Record<FeatureVisualStatus, string> = {
@@ -21,6 +27,19 @@ const VISUAL_STATUS_LABELS: Record<FeatureVisualStatus, string> = {
   valid: 'Vector válido',
   unstable: 'Detección inestable',
   temporarily_invalid: 'Entrada temporalmente no válida',
+};
+
+const RECOGNITION_BADGE_META: Record<
+  RecognitionVisualState,
+  { text: string; variant: 'neutral' | 'primary' | 'success' | 'warning' | 'error' }
+> = {
+  camera_off: { text: 'Cámara apagada', variant: 'neutral' },
+  waiting_hands: { text: 'En espera', variant: 'neutral' },
+  stabilizing: { text: 'Estabilizando', variant: 'primary' },
+  ready: { text: 'Letra lista', variant: 'success' },
+  unknown: { text: 'Gesto desconocido', variant: 'warning' },
+  ambiguous: { text: 'Configuración ambigua', variant: 'warning' },
+  invalid_input: { text: 'Entrada no válida', variant: 'error' },
 };
 
 function getTopRejectionReason(
@@ -41,13 +60,39 @@ function getTopRejectionReason(
 }
 
 /**
- * Panel principal de resultado del reconocimiento, confianza y confirmación manual.
- * No emite ni simula predicciones reales mientras el modelo no esté integrado.
- * Nunca muestra coordenadas crudas de una persona ni porcentajes de confianza lingüística.
+ * Panel principal de resultado del reconocimiento geométrico experimental,
+ * indicador de estabilidad (sin probabilidades estadísticas ficticias) y confirmación manual.
  */
-export function RecognitionResult({ state, featureTelemetry }: RecognitionResultProps) {
-  const isUnknown = state.status === 'unknown_or_uncertain';
-  const hasConfirmableSign = false;
+export function RecognitionResult({
+  state,
+  featureTelemetry,
+  onConfirmLetter,
+  onDiscardLetter,
+}: RecognitionResultProps) {
+  const badgeMeta = RECOGNITION_BADGE_META[state.status];
+  const hasConfirmableSign = state.status === 'ready' && state.candidateLabel !== null;
+  const activeLetter = state.candidateLabel ?? state.pendingLabel;
+  const isUnknownOrAmbiguous = state.status === 'unknown' || state.status === 'ambiguous';
+
+  const stabilityBarVariant =
+    state.status === 'ready'
+      ? 'success'
+      : state.status === 'stabilizing'
+        ? 'primary'
+        : isUnknownOrAmbiguous
+          ? 'warning'
+          : 'neutral';
+
+  const stabilityValueText =
+    state.status === 'ready'
+      ? 'Estable (lista para confirmar)'
+      : state.status === 'stabilizing'
+        ? `Estabilizando (${state.stabilityProgress}%)`
+        : state.status === 'unknown'
+          ? 'Sin coincidencia'
+          : state.status === 'ambiguous'
+            ? 'Ambiguo'
+            : 'Sin análisis activo';
 
   return (
     <Card
@@ -63,24 +108,108 @@ export function RecognitionResult({ state, featureTelemetry }: RecognitionResult
           >
             Seña reconocida
           </h2>
-          <Badge variant="neutral" icon={<Sparkles className="h-3.5 w-3.5" />}>
-            En espera
-          </Badge>
+          <span data-testid="recognition-status-badge">
+            <Badge variant={badgeMeta.variant} icon={<Sparkles className="h-3.5 w-3.5" />}>
+              {badgeMeta.text}
+            </Badge>
+          </span>
         </div>
+
+        {/* Indicación discreta y visible exigida sobre el carácter experimental por reglas */}
+        <p
+          data-testid="experimental-rules-notice"
+          className="inline-flex w-full items-start gap-2 rounded-xl border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] px-3 py-2 text-xs text-[var(--signa-text-secondary)]"
+        >
+          <Info
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--signa-primary-text)]"
+            aria-hidden="true"
+          />
+          <span>
+            Reconocimiento experimental mediante reglas geométricas. Pendiente de validación
+            lingüística.
+          </span>
+        </p>
 
         {/* Caja prominente del resultado */}
         <div
           role="status"
           aria-live="polite"
-          className="rounded-xl border border-dashed border-[var(--signa-border-strong)] bg-[var(--signa-surface-muted)] px-4 py-6 text-center"
+          className="rounded-xl border border-dashed border-[var(--signa-border-strong)] bg-[var(--signa-surface-muted)] px-4 py-5 text-center"
         >
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--signa-text-muted)]">
-            Resultado actual
+            {hasConfirmableSign
+              ? 'Letra candidata estable'
+              : state.status === 'stabilizing'
+                ? 'Detectando configuración…'
+                : 'Resultado actual'}
           </p>
-          <p className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--signa-text-primary)]">
-            {state.label ?? 'Reconocimiento de señas pendiente'}
+          <p
+            data-testid="recognition-candidate-letter"
+            className={`mt-2 font-extrabold tracking-tight text-[var(--signa-text-primary)] ${
+              activeLetter ? 'text-5xl' : 'text-xl sm:text-2xl'
+            }`}
+          >
+            {activeLetter ??
+              (state.status === 'camera_off'
+                ? 'Cámara desactivada'
+                : state.status === 'unknown'
+                  ? 'Gesto desconocido'
+                  : state.status === 'ambiguous'
+                    ? 'Configuración ambigua'
+                    : state.status === 'invalid_input'
+                      ? 'Entrada no válida'
+                      : 'En espera de una seña')}
           </p>
-          <p className="mt-1.5 text-sm text-[var(--signa-text-muted)]">{state.helperText}</p>
+          <p className="mt-2 text-sm text-[var(--signa-text-muted)]">{state.helperText}</p>
+        </div>
+
+        {/* Indicador de estabilidad temporal (sin probabilidades ni porcentajes de precisión) */}
+        <div className="space-y-2 rounded-xl border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold uppercase tracking-wider text-[var(--signa-text-secondary)]">
+              Estabilidad de la postura
+            </span>
+            <span
+              data-testid="recognition-stability-text"
+              className="font-semibold text-[var(--signa-text-primary)]"
+            >
+              {stabilityValueText}
+            </span>
+          </div>
+          <ProgressBar
+            label="Indicador de estabilidad temporal"
+            value={
+              state.status === 'ready' || state.status === 'stabilizing'
+                ? state.stabilityProgress
+                : null
+            }
+            valueText={stabilityValueText}
+            variant={stabilityBarVariant}
+          />
+          <p className="text-[11px] text-[var(--signa-text-muted)]">
+            Sostén la seña brevemente para habilitar la confirmación. No representa probabilidad
+            estadística ni precisión certificada.
+          </p>
+        </div>
+
+        {/* Estado visible de gesto desconocido o ambiguo */}
+        <div
+          role="note"
+          data-testid="unknown-gesture-note"
+          className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm ${
+            isUnknownOrAmbiguous
+              ? 'border-[var(--signa-warning-border)] bg-[var(--signa-warning-bg)] text-[var(--signa-warning-text)]'
+              : 'border-[var(--signa-border)] bg-[var(--signa-surface-muted)] text-[var(--signa-text-muted)]'
+          }`}
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="leading-snug">
+            <strong>Clases experimentales activas:</strong>{' '}
+            {EXPERIMENTAL_SIGN_CATALOG.map((item) => item.label).join(', ')} (una mano).{' '}
+            {isUnknownOrAmbiguous
+              ? 'El gesto actual se marcó como desconocido o ambiguo para evitar adivinar.'
+              : 'Cualquier gesto fuera de estas configuraciones se reporta como desconocido.'}
+          </p>
         </div>
 
         {/* Indicador técnico discreto de extracción de características (sin coordenadas ni datos personales) */}
@@ -147,43 +276,30 @@ export function RecognitionResult({ state, featureTelemetry }: RecognitionResult
             )}
           </div>
         )}
-
-        {/* Estado compacto para gestos desconocidos o inciertos */}
-        <div
-          role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-[var(--signa-warning-border)]/45 bg-[var(--signa-warning-bg)] px-3.5 py-3 text-xs sm:text-sm text-[var(--signa-warning-text)]"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p className="leading-snug">
-            <strong>Seña desconocida o incierta:</strong>{' '}
-            {isUnknown
-              ? 'El gesto actual no coincide con suficiente certeza.'
-              : 'Cuando el reconocimiento esté activo, los gestos fuera del vocabulario se indicarán como no reconocidos en lugar de adivinar.'}
-          </p>
-        </div>
-
-        <ConfidenceIndicator
-          confidencePercent={state.confidencePercent}
-          level={state.confidenceLevel}
-        />
       </div>
 
       {/* Confirmación manual */}
-      <div className="space-y-2.5 pt-2 border-t border-[var(--signa-border)]">
+      <div className="space-y-2.5 border-t border-[var(--signa-border)] pt-2">
         <div className="flex flex-wrap gap-2.5">
           <Button
             variant="primary"
             disabled={!hasConfirmableSign}
+            onClick={() => {
+              if (state.candidateLabel) {
+                onConfirmLetter?.(state.candidateLabel);
+              }
+            }}
             leftIcon={<Check className="h-4 w-4" />}
             fullWidth
             className="sm:w-auto sm:flex-1"
             aria-describedby="confirm-sign-note"
           >
-            Confirmar y agregar al mensaje
+            {hasConfirmableSign ? `Confirmar letra «${state.candidateLabel}»` : 'Confirmar letra'}
           </Button>
           <Button
             variant="outline"
             disabled={!hasConfirmableSign}
+            onClick={() => onDiscardLetter?.()}
             leftIcon={<XCircle className="h-4 w-4" />}
             className="w-full sm:w-auto"
           >
@@ -196,7 +312,7 @@ export function RecognitionResult({ state, featureTelemetry }: RecognitionResult
           className="inline-flex items-center gap-1.5 text-xs text-[var(--signa-text-muted)]"
         >
           <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Ninguna seña se agregará al mensaje sin tu confirmación manual.</span>
+          <span>Ninguna letra se agregará al mensaje sin tu confirmación manual.</span>
         </p>
       </div>
     </Card>

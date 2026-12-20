@@ -1,26 +1,101 @@
-import { useId, useState } from 'react';
-import { Check, Copy, Maximize2, Trash2, Volume2 } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Check, Copy, Delete, Maximize2, Space, Square, Trash2, Volume2 } from 'lucide-react';
 import { LiveRegion } from '@/components/accessibility/LiveRegion';
 import { Alert, Badge, Button, Card, Modal } from '@/components/ui';
 import { copyTextToClipboard } from '@/services/clipboard';
+import {
+  getAvailableSpeechVoices,
+  isSpeechSynthesisSupported,
+  selectPreferredSpanishVoice,
+  speakMessageText,
+  stopSpeechSynthesis,
+  type SelectedSpeechVoiceInfo,
+} from '@/services/speech';
 import { countCharacters, countWords } from '@/utils/text';
 
 export interface MessageComposerProps {
   initialText?: string;
+  /** Permite controlar el texto desde RecognitionPage para confirmar letras detectadas. */
+  value?: string;
+  onChange?: (nextText: string) => void;
 }
 
 /**
- * Constructor manual de mensajes con edición, copia local, limpieza y vista en pantalla grande.
- * La síntesis de voz (TTS) se indica honestamente como próxima función.
+ * Constructor manual de mensajes con edición, espacio, borrado del último carácter,
+ * copia local, limpieza, pantalla grande y reproducción por voz mediante Web Speech API.
+ * Nunca guarda mensajes ni historial automáticamente.
  */
-export function MessageComposer({ initialText = '' }: MessageComposerProps) {
-  const [message, setMessage] = useState(initialText);
+export function MessageComposer({ initialText = '', value, onChange }: MessageComposerProps) {
+  const [internalMessage, setInternalMessage] = useState(initialText);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
   const [announcement, setAnnouncement] = useState('');
   const [isLargeViewOpen, setIsLargeViewOpen] = useState(false);
 
+  const [speechSupported] = useState<boolean>(() => isSpeechSynthesisSupported());
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  const [activeVoiceInfo, setActiveVoiceInfo] = useState<SelectedSpeechVoiceInfo | null>(null);
+
+  const isControlled = value !== undefined;
+  const message = isControlled ? value : internalMessage;
+
+  const updateMessage = (next: string) => {
+    if (!isControlled) {
+      setInternalMessage(next);
+    }
+    onChange?.(next);
+    if (copyFeedback !== 'idle') setCopyFeedback('idle');
+    if (speechError !== null) setSpeechError(null);
+  };
+
+  // Sincroniza voces disponibles cuando el navegador las carga de forma asíncrona
+  useEffect(() => {
+    if (!speechSupported) {
+      return undefined;
+    }
+
+    const refreshVoiceInfo = () => {
+      const preferred = selectPreferredSpanishVoice(getAvailableSpeechVoices());
+      if (preferred) {
+        setActiveVoiceInfo({
+          name: preferred.name,
+          lang: preferred.lang,
+          localService: Boolean(preferred.localService),
+        });
+      }
+    };
+
+    refreshVoiceInfo();
+    const synth = window.speechSynthesis;
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', refreshVoiceInfo);
+      return () => {
+        synth.removeEventListener('voiceschanged', refreshVoiceInfo);
+        stopSpeechSynthesis();
+      };
+    }
+
+    return () => {
+      stopSpeechSynthesis();
+    };
+  }, [speechSupported]);
+
   const textareaId = useId();
   const hasText = message.trim().length > 0;
+  const hasAnyChar = message.length > 0;
+
+  const handleAddSpace = () => {
+    updateMessage(`${message} `);
+    setAnnouncement('Espacio agregado al mensaje.');
+  };
+
+  const handleBackspace = () => {
+    if (!hasAnyChar) return;
+    const chars = Array.from(message);
+    chars.pop();
+    updateMessage(chars.join(''));
+    setAnnouncement('Último carácter borrado.');
+  };
 
   const handleCopy = async () => {
     const copied = await copyTextToClipboard(message);
@@ -37,9 +112,44 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
   };
 
   const handleClear = () => {
-    setMessage('');
-    setCopyFeedback('idle');
+    stopSpeechSynthesis();
+    setIsSpeaking(false);
+    updateMessage('');
     setAnnouncement('Mensaje limpiado.');
+  };
+
+  const handleSpeak = () => {
+    setSpeechError(null);
+    const result = speakMessageText(message, {
+      onStart: () => {
+        setIsSpeaking(true);
+        setAnnouncement('Reproduciendo mensaje por voz.');
+      },
+      onEnd: () => {
+        setIsSpeaking(false);
+      },
+      onError: (errMsg) => {
+        setIsSpeaking(false);
+        setSpeechError(errMsg);
+        setAnnouncement(errMsg);
+      },
+    });
+
+    if (!result.ok) {
+      setIsSpeaking(false);
+      setSpeechError(result.message);
+      setAnnouncement(result.message);
+      return;
+    }
+
+    setIsSpeaking(true);
+    setActiveVoiceInfo(result.voice);
+  };
+
+  const handleStopSpeech = () => {
+    stopSpeechSynthesis();
+    setIsSpeaking(false);
+    setAnnouncement('Reproducción de voz detenida.');
   };
 
   return (
@@ -57,11 +167,11 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
             Constructor de mensajes
           </h2>
           <p className="text-xs sm:text-sm text-[var(--signa-text-muted)]">
-            Redacta, copia o muestra tu mensaje en pantalla grande. No se guarda historial
-            automático.
+            Confirma letras desde la cámara o edita el texto manualmente para leerlo por voz,
+            copiarlo o mostrarlo en pantalla grande. No se guarda historial automático.
           </p>
         </div>
-        <Badge variant="secondary">Edición local activa</Badge>
+        <Badge variant="secondary">Texto y voz activos</Badge>
       </div>
 
       <div className="space-y-1.5">
@@ -75,11 +185,8 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
           id={textareaId}
           rows={3}
           value={message}
-          onChange={(event) => {
-            setMessage(event.target.value);
-            if (copyFeedback !== 'idle') setCopyFeedback('idle');
-          }}
-          placeholder="Escribe aquí tu mensaje para copiarlo o mostrarlo en pantalla grande. Próximamente podrás añadir señas confirmadas desde la cámara."
+          onChange={(event) => updateMessage(event.target.value)}
+          placeholder="Confirma letras desde la cámara o escribe aquí tu mensaje para reproducirlo por voz, copiarlo o mostrarlo en pantalla grande."
           className="w-full rounded-xl border border-[var(--signa-border-strong)] bg-[var(--signa-surface)] p-3.5 text-base text-[var(--signa-text-primary)] placeholder:text-[var(--signa-text-muted)] transition-colors hover:border-[var(--signa-primary)]"
         />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--signa-text-muted)]">
@@ -87,7 +194,7 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
             {countWords(message)} {countWords(message) === 1 ? 'palabra' : 'palabras'} ·{' '}
             {countCharacters(message)} caracteres
           </span>
-          <span>Permanece solo en tu dispositivo</span>
+          <span>Sin guardado automático · Permanece solo en memoria local</span>
         </div>
       </div>
 
@@ -103,14 +210,44 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
         </Alert>
       )}
 
+      {speechError && (
+        <Alert variant="warning" title="Aviso de síntesis de voz">
+          {speechError}
+        </Alert>
+      )}
+
+      {/* Controles de composición rápida */}
       <div className="flex flex-wrap items-center gap-2.5">
         <Button
-          variant="secondary"
-          disabled
+          variant="primary"
+          disabled={!hasText || !speechSupported}
+          onClick={handleSpeak}
           leftIcon={<Volume2 className="h-4 w-4" />}
-          aria-describedby="tts-pending-note"
+          aria-describedby="tts-info-note"
         >
-          Reproducir voz (Próximamente)
+          Reproducir voz
+        </Button>
+
+        <Button
+          variant="outline"
+          disabled={!isSpeaking}
+          onClick={handleStopSpeech}
+          leftIcon={<Square className="h-4 w-4" />}
+        >
+          Detener reproducción
+        </Button>
+
+        <Button variant="outline" onClick={handleAddSpace} leftIcon={<Space className="h-4 w-4" />}>
+          Agregar espacio
+        </Button>
+
+        <Button
+          variant="outline"
+          disabled={!hasAnyChar}
+          onClick={handleBackspace}
+          leftIcon={<Delete className="h-4 w-4" />}
+        >
+          Borrar último
         </Button>
 
         <Button
@@ -135,7 +272,7 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
 
         <Button
           variant="ghost"
-          disabled={!hasText}
+          disabled={!hasAnyChar}
           onClick={handleClear}
           leftIcon={<Trash2 className="h-4 w-4" />}
         >
@@ -143,9 +280,25 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
         </Button>
       </div>
 
-      <p id="tts-pending-note" className="text-xs text-[var(--signa-text-muted)]">
-        La lectura en voz alta estará disponible próximamente. La opción &ldquo;Pantalla
-        grande&rdquo; ofrece una alternativa visual inmediata sin depender del audio.
+      <p id="tts-info-note" className="text-xs text-[var(--signa-text-muted)]">
+        {!speechSupported ? (
+          'Este navegador no soporta la síntesis de voz (Web Speech API). Usa «Pantalla grande» como alternativa visual inmediata.'
+        ) : activeVoiceInfo ? (
+          activeVoiceInfo.localService ? (
+            <>
+              Voz seleccionada: <strong>{activeVoiceInfo.name}</strong> ({activeVoiceInfo.lang}, voz
+              local del dispositivo). «Pantalla grande» sigue disponible como respaldo visual.
+            </>
+          ) : (
+            <>
+              Voz seleccionada: <strong>{activeVoiceInfo.name}</strong> ({activeVoiceInfo.lang}).
+              Esta voz podría utilizar servicios remotos del navegador; priorizamos voces locales
+              cuando están disponibles y «Pantalla grande» ofrece respaldo visual sin audio.
+            </>
+          )
+        ) : (
+          'Se priorizan voces en español instaladas en el dispositivo. Si tu navegador usa una voz en línea o no dispone de voces, «Pantalla grande» ofrece respaldo visual inmediato.'
+        )}
       </p>
 
       <LiveRegion message={announcement} />
@@ -162,7 +315,7 @@ export function MessageComposer({ initialText = '' }: MessageComposerProps) {
           </Button>
         }
       >
-        <p className="break-words py-6 text-center text-2xl sm:text-4xl font-extrabold leading-snug text-[var(--signa-text-primary)]">
+        <p className="break-words py-6 text-center text-2xl font-extrabold leading-snug text-[var(--signa-text-primary)] sm:text-4xl">
           {message}
         </p>
       </Modal>

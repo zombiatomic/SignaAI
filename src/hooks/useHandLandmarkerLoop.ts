@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { classifyGeometricSignFromVector } from '@/features/recognition/classifier/geometricSignClassifier';
+import {
+  createIdleRecognitionDisplayState,
+  RecognitionStabilizer,
+} from '@/features/recognition/classifier/recognitionStabilizer';
 import {
   createEmptyDiagnosticCounters,
   ExtractionVisualStabilizer,
@@ -19,6 +24,7 @@ import type {
   FeatureRejectionReason,
   FeatureVisualStatus,
 } from '@/types/features';
+import type { GeometricClassificationResult, RecognitionDisplayState } from '@/types/recognition';
 import type {
   CameraStatus,
   HandDetectionFrame,
@@ -45,8 +51,11 @@ export interface UseHandLandmarkerLoopReturn {
   latestFrame: HandDetectionFrame | null;
   metrics: VisionPerformanceMetrics;
   featureTelemetry: FeatureExtractionTelemetry;
+  recognitionState: RecognitionDisplayState;
   /** Devuelve únicamente el vector técnicamente válido del fotograma actual o null si fue inválido/limpiado. */
   getLatestValidVector: () => Float32Array | null;
+  /** Descarta la letra candidata actual exigiendo soltar/cambiar de gesto antes de volver a proponerla. */
+  discardRecognitionCandidate: () => void;
 }
 
 type VideoWithFrameCallback = HTMLVideoElement & {
@@ -81,10 +90,10 @@ function createIdleFeatureTelemetry(
 }
 
 /**
- * Hook que conecta el flujo de video activo con MediaPipe HandLandmarker y el Canvas superpuesto.
+ * Hook que conecta el flujo de video activo con MediaPipe HandLandmarker, el Canvas superpuesto,
+ * el extractor de características `v2` (132 float32) y el clasificador geométrico experimental.
  * - Inicializa MediaPipe únicamente cuando la cámara está activa (nunca al cargar la página).
- * - Evita reprocesar fotogramas repetidos y evita ciclos duplicados.
- * - Mide por separado FPS reales del video, FPS efectivos de procesamiento y tiempo por fotograma.
+ * - Invalida inmediatamente el vector y la predicción ante entradas inválidas, pausa, parada o desmontaje.
  */
 export function useHandLandmarkerLoop({
   cameraStatus,
@@ -103,22 +112,41 @@ export function useHandLandmarkerLoop({
   const [featureTelemetry, setFeatureTelemetry] = useState<FeatureExtractionTelemetry>(() =>
     createIdleFeatureTelemetry('camera_off'),
   );
+  const [recognitionState, setRecognitionState] = useState<RecognitionDisplayState>(() =>
+    createIdleRecognitionDisplayState(false),
+  );
 
   const serviceRef = useRef<HandLandmarkerService | null>(null);
   // Vector volátil instantáneo en memoria (null inmediatamente ante cualquier fotograma inválido o pausa/detención)
   const latestFeatureVectorRef = useRef<Float32Array | null>(null);
   const stabilizerRef = useRef<ExtractionVisualStabilizer>(new ExtractionVisualStabilizer());
+  const recognitionStabilizerRef = useRef<RecognitionStabilizer>(new RecognitionStabilizer());
   const mirroredRef = useRef(mirrored);
   mirroredRef.current = mirrored;
 
   const getLatestValidVector = useCallback(() => latestFeatureVectorRef.current, []);
 
-  // Liberación definitiva del detector, estabilizador y vector temporal al desmontar la pantalla
+  const discardRecognitionCandidate = useCallback(() => {
+    recognitionStabilizerRef.current.discardCurrentCandidate();
+    setRecognitionState((prev) =>
+      prev.status === 'camera_off'
+        ? prev
+        : {
+            ...createIdleRecognitionDisplayState(true),
+            helperText:
+              'Letra descartada o confirmada. Retira brevemente la mano o cambia de postura para detectar la siguiente seña.',
+          },
+    );
+  }, []);
+
+  // Liberación definitiva del detector, estabilizadores y vector temporal al desmontar la pantalla
   useEffect(() => {
     const stabilizer = stabilizerRef.current;
+    const recognitionStabilizer = recognitionStabilizerRef.current;
     return () => {
       latestFeatureVectorRef.current = null;
       stabilizer.reset();
+      recognitionStabilizer.reset();
       if (serviceRef.current) {
         serviceRef.current.close();
         serviceRef.current = null;
@@ -130,14 +158,17 @@ export function useHandLandmarkerLoop({
     const isActive = cameraStatus === 'active' && stream !== null;
     const canvasSnapshot = canvasRef.current;
     const stabilizer = stabilizerRef.current;
+    const recognitionStabilizer = recognitionStabilizerRef.current;
 
     if (!isActive) {
       latestFeatureVectorRef.current = null;
       stabilizer.reset();
+      recognitionStabilizer.reset();
       clearLandmarkCanvas(canvasSnapshot);
       setLatestFrame(null);
       setMetrics(EMPTY_METRICS);
       setFeatureTelemetry(createIdleFeatureTelemetry('camera_off'));
+      setRecognitionState(createIdleRecognitionDisplayState(false));
       if (cameraStatus === 'idle' || cameraStatus === 'paused') {
         setDetectorError(null);
         setDetectorStatus(serviceRef.current?.isReady() ? 'ready' : 'idle');
@@ -148,7 +179,9 @@ export function useHandLandmarkerLoop({
     // Cámara recién activada: estado visual inicial en espera de manos y contadores limpios
     latestFeatureVectorRef.current = null;
     stabilizer.reset();
+    recognitionStabilizer.reset();
     setFeatureTelemetry(createIdleFeatureTelemetry('waiting_hands'));
+    setRecognitionState(createIdleRecognitionDisplayState(true));
 
     let cancelled = false;
     let rafId: number | null = null;
@@ -161,6 +194,7 @@ export function useHandLandmarkerLoop({
     let lastUiUpdateAt = 0;
     let lastHandCount: number = -1;
     let lastVisualStatus: FeatureVisualStatus = 'waiting_hands';
+    let lastRecognitionKey = 'waiting_hands||';
 
     const cancelPendingSchedule = () => {
       if (rafId !== null && typeof cancelAnimationFrame === 'function') {
@@ -241,6 +275,7 @@ export function useHandLandmarkerLoop({
         let hasLeft = false;
         let hasRight = false;
         let extractionMs: number | null = null;
+        let classification: GeometricClassificationResult;
 
         if (frame.handCount > 0) {
           const extractStart = performance.now();
@@ -258,6 +293,7 @@ export function useHandLandmarkerLoop({
             instantStatus = 'valid';
             hasLeft = extracted.presenceMask.hasLeft === 1;
             hasRight = extracted.presenceMask.hasRight === 1;
+            classification = classifyGeometricSignFromVector(extracted.vector);
           } else {
             // Invalidación inmediata del vector técnico: nunca se reutiliza el fotograma previo
             latestFeatureVectorRef.current = null;
@@ -265,18 +301,38 @@ export function useHandLandmarkerLoop({
             rejectionReason = extracted.reason;
             hasLeft = extracted.presenceMask.hasLeft === 1;
             hasRight = extracted.presenceMask.hasRight === 1;
+            classification = {
+              status: 'invalid_input',
+              label: null,
+              handUsed: null,
+              competingLabels: [],
+              reason: 'INVALID_FEATURE_VECTOR',
+            };
           }
         } else {
           latestFeatureVectorRef.current = null;
           instantStatus = 'idle';
           rejectionReason = 'NO_HANDS_DETECTED';
+          classification = {
+            status: 'no_hands',
+            label: null,
+            handUsed: null,
+            competingLabels: [],
+            reason: 'NO_HANDS_DETECTED',
+          };
         }
 
-        // Estabilización estrictamente visual + contadores agregados en memoria
+        // Estabilización estrictamente visual de extracción + estabilización temporal del clasificador geométrico
         const stabilized = stabilizer.update({
           cameraActive: true,
           instantStatus,
           rejectionReason,
+          timestampMs: now,
+        });
+
+        const nextRecognitionState = recognitionStabilizer.update({
+          cameraActive: true,
+          classification,
           timestampMs: now,
         });
 
@@ -293,17 +349,22 @@ export function useHandLandmarkerLoop({
           diagnostics: stabilized.diagnostics,
         };
 
-        // Actualiza React solo cuando cambia el estado visual estabilizado, la cantidad de manos o cada ~200 ms
+        const recognitionKey = `${nextRecognitionState.status}|${nextRecognitionState.candidateLabel ?? ''}|${nextRecognitionState.pendingLabel ?? ''}`;
+
+        // Actualiza React ante cambios de estado de manos/extracción/reconocimiento o cada ~120 ms
         if (
           frame.handCount !== lastHandCount ||
           stabilized.visualStatus !== lastVisualStatus ||
-          now - lastUiUpdateAt >= 200
+          recognitionKey !== lastRecognitionKey ||
+          now - lastUiUpdateAt >= 120
         ) {
           lastHandCount = frame.handCount;
           lastVisualStatus = stabilized.visualStatus;
+          lastRecognitionKey = recognitionKey;
           lastUiUpdateAt = now;
           setLatestFrame(frame);
           setFeatureTelemetry(nextFeatureTelemetry);
+          setRecognitionState(nextRecognitionState);
           setMetrics({
             videoFps: videoFrameTimestamps.length,
             processingFps: processedFrameTimestamps.length,
@@ -319,8 +380,10 @@ export function useHandLandmarkerLoop({
             : 'Ocurrió un error inesperado al procesar el fotograma de video.';
         latestFeatureVectorRef.current = null;
         stabilizer.reset();
+        recognitionStabilizer.reset();
         clearLandmarkCanvas(canvasEl);
         setFeatureTelemetry(createIdleFeatureTelemetry('camera_off'));
+        setRecognitionState(createIdleRecognitionDisplayState(false));
         setDetectorError(message);
         setDetectorStatus('error');
         cancelled = true;
@@ -379,6 +442,7 @@ export function useHandLandmarkerLoop({
       cancelled = true;
       latestFeatureVectorRef.current = null;
       stabilizer.reset();
+      recognitionStabilizer.reset();
       cancelPendingSchedule();
       clearLandmarkCanvas(canvasSnapshot);
     };
@@ -392,6 +456,8 @@ export function useHandLandmarkerLoop({
     latestFrame,
     metrics,
     featureTelemetry,
+    recognitionState,
     getLatestValidVector,
+    discardRecognitionCandidate,
   };
 }

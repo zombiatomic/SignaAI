@@ -1,5 +1,6 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createIdleRecognitionDisplayState } from '@/features/recognition/classifier/recognitionStabilizer';
 import { RecognitionResult } from '@/features/recognition/RecognitionResult';
 import {
   createEmptyDiagnosticCounters,
@@ -90,24 +91,15 @@ describe('PROMPT 09.1 – Estabilizador visual y separación permanente de dimen
     for (const item of states) {
       const { unmount } = render(
         <RecognitionResult
-          state={{
-            status: 'pending_model',
-            label: null,
-            confidencePercent: null,
-            confidenceLevel: 'none',
-            helperText:
-              'La detección de manos funciona correctamente. El modelo de reconocimiento de señas todavía no está integrado.',
-          }}
+          state={createIdleRecognitionDisplayState(item.visual !== 'camera_off')}
           featureTelemetry={makeTelemetry(item.visual)}
         />,
       );
 
       expect(screen.getByTestId('feature-vector-dimension')).toHaveTextContent('132 float32');
       expect(screen.getByTestId('feature-extraction-status')).toHaveTextContent(item.label);
-      expect(screen.getByText(/Reconocimiento de señas pendiente/i)).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: /Confirmar y agregar al mensaje/i }),
-      ).toBeDisabled();
+      expect(screen.getByTestId('experimental-rules-notice')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Confirmar letra/i })).toBeDisabled();
       unmount();
     }
   });

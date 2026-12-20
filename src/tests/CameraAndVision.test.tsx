@@ -407,8 +407,10 @@ describe('Integración UI (Mocks) – RecognitionPage con errores de cámara y c
 
     expect(screen.getByRole('alert')).toHaveTextContent(/Permiso de cámara rechazado/i);
     expect(
-      screen.getByText(/El modelo de reconocimiento de señas todavía no está integrado\./i),
+      screen.getByText(
+        /Reconocimiento experimental mediante reglas geométricas\. Pendiente de validación lingüística\./i,
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Confirmar y agregar al mensaje/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Confirmar letra/i })).toBeDisabled();
   });
 });
