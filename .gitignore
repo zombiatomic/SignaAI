@@ -36,6 +36,7 @@ Thumbs.db
 datasets/
 *.onnx
 *.task
+!public/mediapipe/models/hand_landmarker.task
 
 # Estado temporal local de Supabase CLI (nunca versionar enlaces ni metadatos locales)
 supabase/.temp/

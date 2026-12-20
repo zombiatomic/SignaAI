@@ -73,14 +73,16 @@ Todas las clases implementadas son **experimentales y pendientes de validación 
 - **Estabilidad de `O`:** se combinaron tolerancias moderadas 3D y en plano `XY` (`thumbToIndexTip <= 0.44` y `XY <= 0.38`; `thumbToMiddleTip <= 0.56` y `XY <= 0.48`; `index.tipToWrist >= 0.74`; `pipAngle` en `[45°, 160°]`) junto con restricción de altura de yemas en arco (`index.tip.y <= index.mcp.y + 0.08`, `middle.tip.y <= middle.mcp.y + 0.08`) y cohesión `ringToMiddleTip <= 0.64`, mejorando la resistencia a jitter en `z` sin confundirse con `A`, `E` ni gestos desconocidos (como `OK`).
 - **Ayuda contextual discreta:** se incorporó un bloque desplegable `<details>` accesible en [RecognitionResult.tsx](../src/features/recognition/RecognitionResult.tsx) con 5 recomendaciones prácticas generales sin alterar el diseño ni añadir imágenes ASL.
 
-### 5.4 Resultados de Verificación Automatizada (Tras Prompt 12)
+### 5.4 Resultados de Verificación Automatizada y Comprobación Física Final (Prompt 12–13)
 
+- **Comprobación física final sobre `90ae484` (aprobada en Prompt 13):** **`6/6` comprobaciones aprobadas** (`A` correcta, `E` correcta, disminución de confusión `A ↔ E`, mayor estabilidad en `O`, `I`/`U`/`L` operativas y reproducción por voz correcta; sin observaciones adicionales). *(No representa una precisión estadística del 100 % ni validación lingüística `ESP01`).*
 - `npm run typecheck`: **0 errores**.
 - `npm run lint` (ESLint + `jsx-a11y`): **0 errores y 0 advertencias**.
 - `npm run format:check` (Prettier): **100 % conforme**.
 - `npm run test` (Vitest `4.1.12`): **`74/74` pruebas aprobadas** en `11/11` archivos (incluyendo `9` suites en `GeometricRecognitionAndSpeech.test.tsx` con variantes de `A`/`E`, zona intermedia rechazada, variaciones de `O` con jitter `z`, rechazo de `OK`, ambigüedad y no regresión en `I`, `U`, `L` en ambas manos).
 - `npm run build`: **compilación de producción exitosa** (`0` dependencias nuevas añadidas).
 - `npm run test:e2e` (Playwright Chromium + `@axe-core/playwright`): **`7/7` pruebas aprobadas**, **0 violaciones WCAG 2.0/2.1/2.2 A/AA**.
+- `npm audit` y `npm audit --omit=dev`: **0 vulnerabilidades**. *(Ver cierre consolidado en [30_cierre_prototipo_entrega_academica.md](30_cierre_prototipo_entrega_academica.md)).*
 
 ---
 
