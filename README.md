@@ -157,8 +157,8 @@ Capturas reales de la aplicación ejecutándose localmente (interfaz sin rostros
 El prototipo funciona completamente de forma local **sin crear `.env.local` ni configurar credenciales de Supabase**:
 
 ```bash
-# 1. Clonar el repositorio (sustituye <URL_DEL_REPOSITORIO> por la URL real publicada en GitHub)
-git clone <URL_DEL_REPOSITORIO>
+# 1. Clonar el repositorio
+git clone https://github.com/zombiatomic/SignaAI.git
 cd SignaAI
 
 # 2. Instalar dependencias exactas reproducibles
@@ -189,6 +189,24 @@ npm run test:e2e      # Pruebas E2E responsive + cámara simulada + axe-core (Pl
 
 _(Si se ejecuta `npm run test:e2e` por primera vez en una máquina limpia, instalar antes el binario de pruebas de Chromium con `npx playwright install chromium`.)_
 
+### 9.5 Uso móvil e instalación como PWA (Android e iOS)
+
+Signa AI cuenta con soporte de Aplicación Web Progresiva instalable (`manifest.webmanifest`, iconos PNG `192×192`, `512×512`, `maskable` y `apple-touch-icon` `180×180`, modo `standalone` y Service Worker versionado en `public/sw.js` que **no** almacena imágenes, fotogramas, landmarks ni credenciales).
+
+- **Acceso desde el navegador móvil:** abrir la URL desplegada con **HTTPS** (requisito de seguridad del navegador para activar la cámara en móviles). Al pulsar **«Activar cámara»** tras aceptar el aviso de privacidad, se prioriza automáticamente la cámara frontal (`facingMode: { ideal: 'user' }`) con `audio: false`, y puede alternarse con la cámara trasera cuando el teléfono dispone de más de una.
+- **Instalación en Android (Chrome / Edge):** al visitar la aplicación mediante HTTPS, pulsar el botón **«Instalar app»** en la barra superior (o en el menú del navegador: _«Instalar aplicación»_ / _«Añadir a pantalla de inicio»_).
+- **Instalación en iPhone / iPad (Safari):** abrir el enlace en Safari, pulsar **«Instalar app»** para ver la guía rápida o tocar directamente **Compartir** → **«Añadir a pantalla de inicio»** → **«Añadir»**.
+- **Nota honesta sobre modo sin conexión:** el Service Worker almacena únicamente el cascarón estático y activos de visión local en producción para acelerar recargas, pero **no** se declara funcionamiento offline completo universal ni persistencia de reconocimiento offline sin verificación en dispositivos físicos Android e iOS.
+
+### 9.6 Despliegue web con HTTPS mediante Vercel
+
+El repositorio incluye [`vercel.json`](vercel.json) preconfigurado para Vite (`npm run build` → `dist`), con soporte de navegación directa a cualquier ruta SPA (`/reconocimiento`, `/biblioteca`, `/acerca-de`, etc.) y cabeceras correctas para los archivos locales `.wasm`, `.task`, el manifiesto y el Service Worker:
+
+1. Ingresar a Vercel con cuenta propia e importar el repositorio `zombiatomic/SignaAI` (rama `main`).
+2. Confirmar que Vercel detecte **Framework Preset: Vite**, **Build Command: `npm run build`** y **Output Directory: `dist`**.
+3. **No es obligatorio configurar variables de entorno de Supabase** para el despliegue del prototipo: si no se definen, Signa AI opera de forma íntegra y local sin errores. _(Si en el futuro se agrega Supabase de desarrollo, usar únicamente `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`, jamás claves `service_role`.)_
+4. Iniciar el despliegue; Vercel generará automáticamente un dominio con **HTTPS** habilitado, listo para probar desde teléfonos Android e iOS.
+
 ---
 
 ## 10. Privacidad y Seguridad
@@ -206,8 +224,8 @@ _(Si se ejecuta `npm run test:e2e` por primera vez en una máquina limpia, insta
 
 ### 11.1 Pruebas automatizadas _(sintéticas y E2E simuladas)_
 
-- **Pruebas unitarias e integración (Vitest `4.1.12`):** **`74/74` aprobadas** (`11/11` archivos), cubriendo extracción determinista `v2` (`132 float32`), estabilidad visual, reglas geométricas de `A, E, I, O, U, L` en ambas manos, diferenciación `A`/`E`, variaciones de `O`, rechazo de entradas inválidas/desconocidas/ambiguas, estabilización, composición de texto, mocks de `speechSynthesis`, servicios Supabase y auditoría estática SQL. _(Las pruebas unitarias usan fixtures sintéticos; no miden precisión poblacional real)._
-- **Pruebas E2E (Playwright Chromium + `@axe-core/playwright`):** **`7/7` aprobadas**, verificando diseño responsive (`360–1440 px`), modal de privacidad, bloqueo de 8 rutas protegidas, ciclo de vida de cámara con dispositivo simulado de Chromium (`--use-fake-device-for-media-stream`), carga local de `/mediapipe/*` sin CDN externo y **0 violaciones WCAG 2.0/2.1/2.2 A/AA** detectadas automáticamente.
+- **Pruebas unitarias e integración (Vitest `4.1.12`):** **`80/80` aprobadas** (`12/12` archivos), cubriendo extracción determinista `v2` (`132 float32`), estabilidad visual, reglas geométricas de `A, E, I, O, U, L` en ambas manos, diferenciación `A`/`E`, variaciones de `O`, rechazo de entradas inválidas/desconocidas/ambiguas, estabilización, composición de texto, mocks de `speechSynthesis`, manifiesto PWA, Service Worker, `vercel.json`, botón de instalación Android/iOS, prioridad de cámara frontal + liberación en `pagehide`, servicios Supabase y auditoría estática SQL. _(Las pruebas unitarias usan fixtures sintéticos; no miden precisión poblacional real)._
+- **Pruebas E2E (Playwright Chromium + `@axe-core/playwright`):** **`9/9` aprobadas**, verificando diseño responsive (`360–1440 px`, incluidos anchos móviles `360, 390, 414 y 430 px`), activos PWA (manifiesto, iconos PNG, `sw.js`, WASM y `.task` con registro real del Service Worker), áreas táctiles mínimas de `44×44 px`, modal de privacidad, bloqueo de 8 rutas protegidas, ciclo de vida y liberación de cámara al abandonar `/reconocimiento` con dispositivo simulado de Chromium (`--use-fake-device-for-media-stream`) y **0 violaciones WCAG 2.0/2.1/2.2 A/AA** detectadas automáticamente. _(No sustituye la validación física en teléfonos reales Android e iOS con HTTPS)._
 - **Seguridad y compilación:** `typecheck` 0 errores, `lint` 0 errores/warnings, `format:check` 100 %, `build` exitoso y `npm audit` / `npm audit --omit=dev` con **0 vulnerabilidades**.
 
 ### 11.2 Comprobación física real realizada por el propietario
@@ -245,7 +263,7 @@ _(Si se ejecuta `npm run test:e2e` por primera vez en una máquina limpia, insta
 
 ## 14. Documentación del Proyecto, Autoría y Referencias
 
-- **Mapa de documentación técnica y académica:** [`AGENTS.md`](AGENTS.md), [`documentacion/spec.md`](documentacion/spec.md), [`documentacion/plan.md`](documentacion/plan.md), [`documentacion/tasks.md`](documentacion/tasks.md), [`documentacion/bitacora_ia.md`](documentacion/bitacora_ia.md), [`documentacion/29_prototipo_funcional_demostrativo.md`](documentacion/29_prototipo_funcional_demostrativo.md) y [`documentacion/30_cierre_prototipo_entrega_academica.md`](documentacion/30_cierre_prototipo_entrega_academica.md).
+- **Mapa de documentación técnica y académica:** [`AGENTS.md`](AGENTS.md), [`documentacion/spec.md`](documentacion/spec.md), [`documentacion/plan.md`](documentacion/plan.md), [`documentacion/tasks.md`](documentacion/tasks.md), [`documentacion/bitacora_ia.md`](documentacion/bitacora_ia.md), [`documentacion/29_prototipo_funcional_demostrativo.md`](documentacion/29_prototipo_funcional_demostrativo.md), [`documentacion/30_cierre_prototipo_entrega_academica.md`](documentacion/30_cierre_prototipo_entrega_academica.md) y [`documentacion/31_adaptacion_pwa_movil_y_despliegue.md`](documentacion/31_adaptacion_pwa_movil_y_despliegue.md).
 - **Autoría y licencia del proyecto:** Proyecto académico universitario **Signa AI**. _(Los datos formales de autoría institucional y la licencia definitiva del repositorio quedan bajo definición expresa del propietario del proyecto)._
 - **Atribuciones de terceros:**
   - **MediaPipe Tasks Vision** (`@mediapipe/tasks-vision@1.4.0`, binarios WASM y `hand_landmarker.task` float16): Google LLC, licencia **Apache-2.0**.

@@ -221,8 +221,8 @@ export function CameraVisionPanel({
         </Badge>
       </div>
 
-      {/* Visor de video + Canvas de landmarks superpuesto */}
-      <div className="relative aspect-video w-full overflow-hidden bg-slate-950 text-slate-100">
+      {/* Visor de video + Canvas de landmarks superpuesto (vertical 3:4 en móvil, 16:9 en escritorio) */}
+      <div className="relative aspect-[3/4] max-h-[60vh] w-full overflow-hidden bg-slate-950 text-slate-100 sm:aspect-video sm:max-h-none">
         {/* Video local (nunca audio, playsInline + muted) */}
         <video
           ref={videoRef}
@@ -403,10 +403,10 @@ export function CameraVisionPanel({
 
           {canSwitchCamera && cameraStatus === 'active' && (
             <Button
-              variant="ghost"
-              size="sm"
+              variant="outline"
               onClick={onSwitchCamera}
               leftIcon={<RefreshCw className="h-4 w-4" />}
+              className="w-full sm:w-auto"
             >
               Cambiar cámara ({facingMode === 'user' ? 'trasera' : 'frontal'})
             </Button>

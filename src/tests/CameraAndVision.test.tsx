@@ -115,7 +115,10 @@ describe('Entrega 2.1 (Mocks) – Controlador de cámara y ciclo de vida con pri
     });
 
     expect(getUserMedia).toHaveBeenCalledTimes(1);
-    expect(getUserMedia).toHaveBeenCalledWith({ video: true, audio: false });
+    expect(getUserMedia).toHaveBeenCalledWith({
+      video: { facingMode: { ideal: 'user' } },
+      audio: false,
+    });
     expect(result.current.status).toBe('active');
     expect(result.current.stream).toBe(first.stream);
 
@@ -402,7 +405,10 @@ describe('Integración UI (Mocks) – RecognitionPage con errores de cámara y c
     await user.click(screen.getByRole('button', { name: /^Activar cámara$/i }));
 
     await waitFor(() => {
-      expect(getUserMedia).toHaveBeenCalledWith({ video: true, audio: false });
+      expect(getUserMedia).toHaveBeenCalledWith({
+        video: { facingMode: { ideal: 'user' } },
+        audio: false,
+      });
     });
 
     expect(screen.getByRole('alert')).toHaveTextContent(/Permiso de cámara rechazado/i);

@@ -110,7 +110,7 @@ export function useCameraController({
       setError(null);
       setStatus('requesting');
 
-      const targetFacing = requestedFacingMode;
+      const targetFacing: CameraFacingMode = requestedFacingMode ?? facingModeRef.current;
 
       try {
         const result = await requestLocalVideoStream(targetFacing);
@@ -172,17 +172,24 @@ export function useCameraController({
     }
   }, [isPrivacyAccepted, stopCamera]);
 
-  // Detiene automáticamente cuando la pestaña queda oculta (privacidad y ahorro de recursos)
+  // Detiene automáticamente cuando la pestaña queda oculta o el usuario abandona la página (iOS/Android)
   useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
+    if (typeof document === 'undefined' || typeof window === 'undefined') return undefined;
     const handleVisibilityChange = () => {
       if (document.hidden && (streamRef.current !== null || isRequestingRef.current)) {
         stopCamera();
       }
     };
+    const handlePageHide = () => {
+      if (streamRef.current !== null || isRequestingRef.current) {
+        stopCamera();
+      }
+    };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
     };
   }, [stopCamera]);
 

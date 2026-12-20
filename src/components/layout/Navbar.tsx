@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { LogIn, Menu, X } from 'lucide-react';
 import { SignaLogo } from '@/assets/SignaLogo';
+import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { MAIN_NAV_ITEMS, PUBLIC_ROUTES } from '@/config/routes';
 import { cn } from '@/utils/cn';
@@ -44,6 +45,7 @@ export function Navbar() {
 
         {/* Acciones escritorio */}
         <div className="hidden lg:flex items-center gap-2">
+          <PwaInstallButton />
           <ThemeToggle />
           <Link
             to={PUBLIC_ROUTES.login}
@@ -101,7 +103,8 @@ export function Navbar() {
                 </NavLink>
               </li>
             ))}
-            <li className="mt-2 border-t border-[var(--signa-border)] pt-2">
+            <li className="mt-2 border-t border-[var(--signa-border)] pt-2 space-y-2">
+              <PwaInstallButton fullWidth onActionComplete={() => setMobileOpen(false)} />
               <div className="grid grid-cols-2 gap-2">
                 <Link
                   to={PUBLIC_ROUTES.login}

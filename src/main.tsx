@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { registerSignaServiceWorker } from '@/services/pwa';
 import { App } from './App';
 import './styles/index.css';
 
@@ -14,3 +15,9 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>,
 );
+
+if (import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void registerSignaServiceWorker();
+  });
+}
