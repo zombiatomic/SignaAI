@@ -71,6 +71,32 @@ function dist3D(a: Point3D, b: Point3D): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
+function distXY(a: Point3D, b: Point3D): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/**
+ * Proyección lateral de `point` respecto a `indexMcp` a lo largo del eje palmar
+ * `ringMcp -> indexMcp` (invariante a mano izquierda/derecha y rotaciones leves).
+ * - Valores >= 0: lado externo/radial del dedo índice (posición lateral del pulgar en A).
+ * - Valores negativos pronunciados: hacia el interior de la palma frente al medio/anular (pulgar plegado en E).
+ */
+function lateralOffsetFromIndexMcp(point: Point3D, indexMcp: Point3D, ringMcp: Point3D): number {
+  const latX = indexMcp.x - ringMcp.x;
+  const latY = indexMcp.y - ringMcp.y;
+  const latZ = indexMcp.z - ringMcp.z;
+  const latNorm = Math.hypot(latX, latY, latZ);
+  if (latNorm < 1e-6) {
+    return 0;
+  }
+  return (
+    ((point.x - indexMcp.x) * latX +
+      (point.y - indexMcp.y) * latY +
+      (point.z - indexMcp.z) * latZ) /
+    latNorm
+  );
+}
+
 function angleBetweenVectorsDeg(u: Point3D, v: Point3D): number {
   const normU = Math.hypot(u.x, u.y, u.z);
   const normV = Math.hypot(v.x, v.y, v.z);
@@ -231,7 +257,11 @@ export function classifyGeometricSignFromVector(
   const thumbToRingMcp = dist3D(thumbTip, ringMcp);
   const thumbToIndexTip = dist3D(thumbTip, index.tip);
   const thumbToMiddleTip = dist3D(thumbTip, middle.tip);
+  const thumbToIndexTipXY = distXY(thumbTip, index.tip);
+  const thumbToMiddleTipXY = distXY(thumbTip, middle.tip);
+  const ringToMiddleTip = dist3D(ring.tip, middle.tip);
   const indexToMiddleTip = dist3D(index.tip, middle.tip);
+  const thumbLateralOffset = lateralOffsetFromIndexMcp(thumbTip, index.mcp, ringMcp);
 
   const thumbAxis: Point3D = {
     x: thumbTip.x - thumbMcp.x,
@@ -292,46 +322,58 @@ export function classifyGeometricSignFromVector(
     !index.extended && !middle.extended && !ring.extended && !pinky.extended;
 
   if (noneOfFourExtended) {
-    // 4. Vocal O: dedos arqueados formando círculo con la punta del pulgar cerca de las yemas índice y medio
+    // 4. Vocal O: dedos arqueados formando círculo con la punta del pulgar cerca de las yemas índice y medio.
+    // Usa tolerancia moderada 3D + XY para resistir jitter de profundidad relativa Z de MediaPipe al rotar levemente la mano.
     const isO =
-      thumbToIndexTip <= 0.36 &&
-      thumbToMiddleTip <= 0.48 &&
-      index.tipToWrist >= 0.85 &&
-      middle.tipToWrist >= 0.82 &&
-      thumbTip.y <= index.mcp.y + 0.18 &&
-      index.pipAngle >= 55 &&
-      index.pipAngle <= 155;
+      thumbToIndexTip <= 0.44 &&
+      thumbToIndexTipXY <= 0.38 &&
+      thumbToMiddleTip <= 0.56 &&
+      thumbToMiddleTipXY <= 0.48 &&
+      ringToMiddleTip <= 0.64 &&
+      index.tipToWrist >= 0.74 &&
+      middle.tipToWrist >= 0.72 &&
+      index.tip.y <= index.mcp.y + 0.08 &&
+      middle.tip.y <= middle.mcp.y + 0.08 &&
+      thumbTip.y <= index.mcp.y + 0.16 &&
+      index.pipAngle >= 45 &&
+      index.pipAngle <= 160;
     if (isO) {
       matched.push('O');
     }
 
-    // 5. Vocal A: puño cerrado con el pulgar recto reposando al costado lateral del índice
+    // 5. Vocal A: puño cerrado con el pulgar recto reposando en el costado externo/lateral del índice.
+    // Evaluada de forma independiente a E usando proyección lateral palmar y separación respecto a la yema del medio.
     const allFourFolded = index.folded && middle.folded && ring.folded && pinky.folded;
-    const thumbUpAlongsideIndex =
-      thumbIpAngle >= 135 &&
-      thumbTip.y < thumbMcp.y - 0.1 &&
-      thumbTip.y <= index.pip.y + 0.16 &&
-      thumbToIndexMcp < thumbToRingMcp &&
-      thumbToIndexPip <= 0.62 &&
-      thumbToIndexTip >= 0.38;
-    if (allFourFolded && thumbUpAlongsideIndex) {
+    const isA =
+      allFourFolded &&
+      thumbIpAngle >= 132 &&
+      thumbTip.y < thumbMcp.y - 0.12 &&
+      thumbTip.y <= index.mcp.y + 0.08 &&
+      thumbLateralOffset >= -0.06 &&
+      thumbToMiddleMcp >= thumbToIndexMcp + 0.08 &&
+      thumbToIndexPip <= 0.64 &&
+      thumbToIndexTip >= 0.22 &&
+      thumbToMiddleTip >= 0.34;
+    if (isA) {
       matched.push('A');
     }
 
-    // 6. Vocal E: dedos encogidos hacia la palma con las yemas aproximándose al pulgar doblado bajo ellas
+    // 6. Vocal E: dedos encogidos hacia la palma con las yemas aproximándose al pulgar plegado medialmente bajo ellas.
+    // Evaluada de forma completamente independiente (sin negación artificial de A): si ambas coinciden, se rechaza como ambigua.
     const fingersCurledLow =
-      index.pipAngle <= 125 &&
-      middle.pipAngle <= 125 &&
-      ring.pipAngle <= 128 &&
+      index.pipAngle <= 128 &&
+      middle.pipAngle <= 128 &&
+      ring.pipAngle <= 130 &&
       index.tip.y >= index.mcp.y - 0.06 &&
       middle.tip.y >= middle.mcp.y - 0.06;
-    const thumbTuckedUnderFingers =
-      (thumbToMiddleMcp <= 0.6 || thumbToRingMcp <= 0.64) &&
-      thumbTip.y >= index.mcp.y + 0.04 &&
+    const isE =
+      fingersCurledLow &&
+      thumbLateralOffset <= -0.18 &&
+      (thumbToMiddleMcp <= 0.62 || thumbToRingMcp <= 0.66) &&
+      thumbTip.y >= index.mcp.y + 0.1 &&
       thumbToIndexTip <= 0.56 &&
-      thumbToMiddleTip <= 0.54 &&
-      !thumbUpAlongsideIndex;
-    if (fingersCurledLow && thumbTuckedUnderFingers) {
+      thumbToMiddleTip <= 0.5;
+    if (isE) {
       matched.push('E');
     }
   }

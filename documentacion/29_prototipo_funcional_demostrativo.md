@@ -52,12 +52,33 @@ Todas las clases implementadas son **experimentales y pendientes de validación 
 
 ---
 
-## 5. Resultados de Verificación Automatizada
+## 5. Resultados de Comprobación Física (Prompt 11) y Ajuste Final (Prompt 12)
+
+### 5.1 Comprobación física real realizada por el propietario sobre `61e984e`
+- **Resultado general:** **6/6 clases reconocidas** (`A, E, I, O, U, L`) y **6/6 funcionalidades comprobadas** (cámara y landmarks, confirmación de letras, construcción de palabras, reproducción por voz, rechazo de gestos desconocidos y limpieza de predicciones al detener la cámara). *(No se interpreta como una precisión estadística del 100 % ni sustituye validación lingüística por `ESP01`.)*
+- **Observaciones específicas registradas:**
+  - `I`, `U` y `L`: funcionan correctamente.
+  - `A` y `E`: funcionan, pero ocasionalmente se confunden entre sí.
+  - `O`: funciona, pero ocasionalmente no se detecta.
+
+### 5.2 Diagnóstico técnico realizado
+- **Causas confirmadas en el código anterior (`geometricSignClassifier.ts`):**
+  1. **Acoplamiento artificial `A ↔ E`:** la regla `E` incluía `!thumbUpAlongsideIndex`, impidiendo la detección independiente de ambigüedad y provocando conmutación brusca de `A` a `E` ante mínimas variaciones de ángulo o altura del pulgar.
+  2. **Ausencia de eje lateral palmar:** la condición `thumbToIndexMcp < thumbToRingMcp` en `A` seguía cumpliéndose incluso cuando el pulgar se plegaba hacia el centro de la palma, generando solapamiento geométrico con `E`.
+  3. **Rigidez en `O` frente a profundidad relativa `z`:** los umbrales 3D (`thumbToIndexTip <= 0.36`, `thumbToMiddleTip <= 0.48`, `index.tipToWrist >= 0.85`, `index.pipAngle >= 55°`) eran sensibles a la variabilidad de la coordenada relativa `z` estimada por MediaPipe al acercar yemas o girar levemente la mano.
+- **Hipótesis asociadas a la ejecución física (no asumidas como error del usuario):** leves variaciones naturales de rotación lateral de la mano, iluminación frontal/sombra entre dedos plegados y cercanía real entre pulgar e índice en puño cerrado.
+
+### 5.3 Ajustes implementados (conservando intactas `I`, `U`, `L` y el contrato `v2`)
+- **Separación independiente `A` vs. `E`:** se eliminó `!thumbUpAlongsideIndex`, se incorporó la proyección lateral palmar invariante a mano izquierda/derecha `lateralOffsetFromIndexMcp` (`ringMcp -> indexMcp`) creando una zona neutra explícita entre `A` (`>= -0.06`, pulgar en borde lateral del índice con separación `thumbToMiddleMcp >= thumbToIndexMcp + 0.08`) y `E` (`<= -0.18`, pulgar plegado medialmente hacia el centro de la palma bajo los nudillos `thumbTip.y >= index.mcp.y + 0.10`). Si ambas reglas llegan a coincidir, se mantiene el rechazo explícito como **`ambiguous`** sin prioridades artificiales.
+- **Estabilidad de `O`:** se combinaron tolerancias moderadas 3D y en plano `XY` (`thumbToIndexTip <= 0.44` y `XY <= 0.38`; `thumbToMiddleTip <= 0.56` y `XY <= 0.48`; `index.tipToWrist >= 0.74`; `pipAngle` en `[45°, 160°]`) junto con restricción de altura de yemas en arco (`index.tip.y <= index.mcp.y + 0.08`, `middle.tip.y <= middle.mcp.y + 0.08`) y cohesión `ringToMiddleTip <= 0.64`, mejorando la resistencia a jitter en `z` sin confundirse con `A`, `E` ni gestos desconocidos (como `OK`).
+- **Ayuda contextual discreta:** se incorporó un bloque desplegable `<details>` accesible en [RecognitionResult.tsx](../src/features/recognition/RecognitionResult.tsx) con 5 recomendaciones prácticas generales sin alterar el diseño ni añadir imágenes ASL.
+
+### 5.4 Resultados de Verificación Automatizada (Tras Prompt 12)
 
 - `npm run typecheck`: **0 errores**.
 - `npm run lint` (ESLint + `jsx-a11y`): **0 errores y 0 advertencias**.
 - `npm run format:check` (Prettier): **100 % conforme**.
-- `npm run test` (Vitest `4.1.12`): **`72/72` pruebas aprobadas** en `11/11` archivos (incluyendo `7` nuevas suites en `GeometricRecognitionAndSpeech.test.tsx`).
+- `npm run test` (Vitest `4.1.12`): **`74/74` pruebas aprobadas** en `11/11` archivos (incluyendo `9` suites en `GeometricRecognitionAndSpeech.test.tsx` con variantes de `A`/`E`, zona intermedia rechazada, variaciones de `O` con jitter `z`, rechazo de `OK`, ambigüedad y no regresión en `I`, `U`, `L` en ambas manos).
 - `npm run build`: **compilación de producción exitosa** (`0` dependencias nuevas añadidas).
 - `npm run test:e2e` (Playwright Chromium + `@axe-core/playwright`): **`7/7` pruebas aprobadas**, **0 violaciones WCAG 2.0/2.1/2.2 A/AA**.
 

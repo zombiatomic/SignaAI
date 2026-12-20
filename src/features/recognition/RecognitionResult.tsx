@@ -212,6 +212,20 @@ export function RecognitionResult({
           </p>
         </div>
 
+        {/* Ayuda contextual discreta con recomendaciones generales de captura */}
+        <details className="rounded-xl border border-[var(--signa-border)] bg-[var(--signa-surface-muted)] px-3.5 py-2 text-xs text-[var(--signa-text-secondary)]">
+          <summary className="flex min-h-[36px] cursor-pointer items-center font-semibold text-[var(--signa-text-primary)]">
+            Recomendaciones para mejorar la detección
+          </summary>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 pb-1 text-[var(--signa-text-muted)]">
+            <li>Mostrar una sola mano frente a la cámara.</li>
+            <li>Mantener los dedos visibles y evitar cubrir las yemas.</li>
+            <li>Mantener una iluminación frontal adecuada.</li>
+            <li>Sostener brevemente la configuración hasta habilitar la confirmación.</li>
+            <li>Ajustar ligeramente el ángulo de la mano si no se reconoce a la primera.</li>
+          </ul>
+        </details>
+
         {/* Indicador técnico discreto de extracción de características (sin coordenadas ni datos personales) */}
         {featureTelemetry && (
           <div

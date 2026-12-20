@@ -362,6 +362,115 @@ describe('PROMPT 11 – Clasificador geométrico experimental sobre contrato v2 
     expect(result.competingLabels.length).toBeGreaterThanOrEqual(2);
     expect(result.reason).toBe('AMBIGUOUS_CONFIGURATION');
   });
+
+  it('diferencia con claridad variantes de A y E en ambas manos y rechaza posturas intermedias de pulgar', () => {
+    // A con pulgar pegado al borde lateral del índice (no tan alejado hacia afuera)
+    const tightLateralA = assembleHand(
+      [
+        [-0.36, -0.24, -0.04],
+        [-0.46, -0.58, -0.06],
+        [-0.44, -0.84, -0.06],
+        [-0.42, -1.06, -0.06],
+      ],
+      foldedFinger(-0.38, -1.04),
+      foldedFinger(-0.08, -1.1),
+      foldedFinger(0.22, -1.04),
+      foldedFinger(0.48, -0.94),
+    );
+
+    // E con pulgar doblado medialmente bajo las yemas (dedos algo menos apretados)
+    const relaxedE = assembleHand(
+      [
+        [-0.34, -0.22, -0.08],
+        [-0.4, -0.48, -0.14],
+        [-0.2, -0.66, -0.18],
+        [-0.02, -0.82, -0.18],
+      ],
+      clawedFinger(-0.34, -1.02),
+      clawedFinger(-0.06, -1.08),
+      clawedFinger(0.22, -1.02),
+      clawedFinger(0.46, -0.92),
+    );
+
+    // Postura intermedia (puño cerrado con pulgar en zona media indefinida): no debe adivinar ni A ni E
+    const borderlineFist = assembleHand(
+      [
+        [-0.34, -0.22, -0.08],
+        [-0.42, -0.52, -0.12],
+        [-0.3, -0.76, -0.14],
+        [-0.24, -0.94, -0.14],
+      ],
+      foldedFinger(-0.38, -1.04),
+      foldedFinger(-0.08, -1.1),
+      foldedFinger(0.22, -1.04),
+      foldedFinger(0.48, -0.94),
+    );
+
+    for (const hand of ['Right', 'Left'] as const) {
+      expect(
+        classifyGeometricSignFromVector(buildNormalizedHandVector(tightLateralA, hand)),
+      ).toMatchObject({
+        status: 'matched',
+        label: 'A',
+      });
+      expect(
+        classifyGeometricSignFromVector(buildNormalizedHandVector(relaxedE, hand)),
+      ).toMatchObject({
+        status: 'matched',
+        label: 'E',
+      });
+      const borderlineResult = classifyGeometricSignFromVector(
+        buildNormalizedHandVector(borderlineFist, hand),
+      );
+      expect(borderlineResult.label).toBeNull();
+      expect(['unknown', 'ambiguous']).toContain(borderlineResult.status);
+    }
+  });
+
+  it('reconoce variaciones geométricas razonables de O (jitter de profundidad Z y giro leve) sin confundir con OK ni E', () => {
+    // O con leve separación en profundidad Z (ruido típico de cámara frontal) y arco ligeramente más bajo
+    const oWithDepthJitter = assembleHand(
+      [
+        [-0.34, -0.22, -0.06],
+        [-0.46, -0.52, -0.12],
+        [-0.42, -0.82, -0.14],
+        [-0.32, -1.04, -0.1],
+      ],
+      archedFinger(-0.36, -1.04, -0.24, -1.06),
+      archedFinger(-0.06, -1.1, -0.16, -1.06),
+      archedFinger(0.22, -1.04, 0.06, -1.02),
+      archedFinger(0.46, -0.94, 0.24, -0.96),
+    );
+
+    // Gesto OK (índice y pulgar en círculo, pero medio/anular/meñique extendidos) -> debe rechazarse como desconocido
+    const gestureOk = assembleHand(
+      [
+        [-0.34, -0.22, -0.06],
+        [-0.48, -0.54, -0.14],
+        [-0.44, -0.86, -0.2],
+        [-0.32, -1.14, -0.24],
+      ],
+      archedFinger(-0.36, -1.04, -0.26, -1.16),
+      extendedFinger(-0.06, -1.1),
+      extendedFinger(0.22, -1.04),
+      extendedFinger(0.48, -0.94),
+    );
+
+    for (const hand of ['Right', 'Left'] as const) {
+      expect(
+        classifyGeometricSignFromVector(buildNormalizedHandVector(oWithDepthJitter, hand)),
+      ).toMatchObject({
+        status: 'matched',
+        label: 'O',
+      });
+      expect(
+        classifyGeometricSignFromVector(buildNormalizedHandVector(gestureOk, hand)),
+      ).toMatchObject({
+        status: 'unknown',
+        label: null,
+      });
+    }
+  });
 });
 
 describe('PROMPT 11 – Estabilizador temporal y limpieza inmediata de predicciones', () => {
